@@ -17,14 +17,22 @@ cada sesión es distinta y no se acaba nunca.
   | Meditación    |       6 Hz | 54 bpm |
   | Sueño         |       3 Hz | 46 bpm |
 
-- **Sonidos**: Ambiente, Piano, Electrónica, Lluvia y Ruido marrón.
+- **Biblioteca de 36 pistas originales** con nombre y portada propias (generadas por código).
+  Cada pista es una receta para el generador: sonido (Ambiente, Piano, Electrónica, Lluvia,
+  Ruido marrón), progresión de acordes, tonalidad, tempo, brillo y semilla.
+- **Sonando ahora** con portada, pista anterior/siguiente, favoritas y filtros por sonido.
+  Opcionalmente cambia de pista cada 10 minutos.
+- **Modo Frases**: pantalla inmersiva con citas que rotan cada 40 s (autores clásicos y
+  pausas de respiración), adaptadas al modo. Mantiene la pantalla encendida y admite
+  pantalla completa.
 - **Intensidad de modulación**: baja, media o alta (profundidad de la AM).
 - **Temporizador**: sin límite, Pomodoro 25/5 (el descanso cambia a música de relajación),
   30, 60 o 90 minutos con fundido al final y campana.
 - **Estadísticas**: minutos de hoy, de la semana, racha de días y total por modo
   (se guardan solo en tu navegador).
 - **App instalable (PWA)**: funciona sin conexión y se puede añadir a la pantalla de inicio.
-- **Atajos**: `Espacio` reproduce/pausa, `1`–`4` cambian de modo.
+- **Atajos**: `Espacio` reproduce/pausa, `N` siguiente pista, `1`–`4` cambian de modo,
+  `F` abre o cierra el modo Frases (`←` `→` cambian de frase, `Esc` sale).
 
 > Nota: la modulación de amplitud es una técnica de diseño sonoro. No es un tratamiento
 > médico ni hay garantía de efectos concretos.
@@ -37,6 +45,9 @@ public/           Sitio estático (lo que se publica)
   styles.css      Estilos
   app.js          Lógica de la interfaz, temporizador, estadísticas, visualizador
   engine.js       Motor de audio generativo
+  tracks.js       Biblioteca de pistas y portadas generativas
+  quotes.js       Frases del modo Frases
+  viz.js          Visualizador circular
   sw.js           Service worker (modo sin conexión)
 src/
   worker.js       Worker de Cloudflare: contraseña de acceso y archivos estáticos

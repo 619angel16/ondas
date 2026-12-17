@@ -11,11 +11,15 @@ export const MODES = {
     bpm: 92,
     cutoff: 2600,
     noteProb: 0.42,
-    chords: [
-      [50, 57, 60, 65, 69], // Rem9
-      [46, 53, 57, 62, 65], // Sib maj7
-      [53, 60, 64, 67, 72], // Fa maj7
-      [48, 55, 59, 64, 67], // Do maj7
+    progressions: [
+      [
+        [50, 57, 60, 65, 69], // Rem9
+        [46, 53, 57, 62, 65], // Sib maj7
+        [53, 60, 64, 67, 72], // Fa maj7
+        [48, 55, 59, 64, 67], // Do maj7
+      ],
+      [[45, 52, 55, 60, 64], [41, 48, 53, 57, 64], [48, 55, 59, 64, 67], [43, 50, 55, 59, 64]],
+      [[52, 55, 59, 62, 66], [48, 52, 55, 59, 64], [50, 54, 57, 62, 64], [45, 52, 55, 59, 64]],
     ],
   },
   relax: {
@@ -25,11 +29,15 @@ export const MODES = {
     bpm: 66,
     cutoff: 1800,
     noteProb: 0.28,
-    chords: [
-      [52, 59, 63, 66, 71], // Mi maj9
-      [54, 61, 64, 69, 73], // Fa#m11
-      [49, 56, 61, 64, 68], // Do#m7
-      [45, 52, 57, 61, 64], // La maj7
+    progressions: [
+      [
+        [52, 59, 63, 66, 71], // Mi maj9
+        [54, 61, 64, 69, 73], // Fa#m11
+        [49, 56, 61, 64, 68], // Do#m7
+        [45, 52, 57, 61, 64], // La maj7
+      ],
+      [[50, 54, 57, 61, 64], [47, 54, 57, 62, 66], [43, 50, 54, 59, 62], [45, 52, 57, 59, 64]],
+      [[41, 48, 52, 57, 60], [40, 47, 50, 55, 59], [38, 45, 53, 57, 64], [36, 43, 50, 52, 59]],
     ],
   },
   meditate: {
@@ -39,11 +47,15 @@ export const MODES = {
     bpm: 54,
     cutoff: 1300,
     noteProb: 0.16,
-    chords: [
-      [48, 55, 60, 62, 67], // Do sus2
-      [48, 55, 60, 64, 67], // Do
-      [46, 53, 58, 62, 65], // Sib
-      [48, 55, 60, 62, 67], // Do sus2
+    progressions: [
+      [
+        [48, 55, 60, 62, 67], // Do sus2
+        [48, 55, 60, 64, 67], // Do
+        [46, 53, 58, 62, 65], // Sib
+        [48, 55, 60, 62, 67], // Do sus2
+      ],
+      [[50, 57, 62, 64, 69], [50, 57, 62, 66, 69], [50, 57, 60, 64, 69], [50, 57, 62, 64, 69]],
+      [[45, 52, 57, 59, 64], [45, 52, 57, 60, 64], [43, 50, 55, 59, 62], [45, 52, 57, 59, 64]],
     ],
   },
   sleep: {
@@ -53,11 +65,15 @@ export const MODES = {
     bpm: 46,
     cutoff: 850,
     noteProb: 0.1,
-    chords: [
-      [45, 52, 55, 60, 64], // Lam9
-      [41, 48, 52, 57, 60], // Fa maj7
-      [43, 50, 55, 59, 62], // Sol
-      [40, 47, 52, 55, 59], // Mim7
+    progressions: [
+      [
+        [45, 52, 55, 60, 64], // Lam9
+        [41, 48, 52, 57, 60], // Fa maj7
+        [43, 50, 55, 59, 62], // Sol
+        [40, 47, 52, 55, 59], // Mim7
+      ],
+      [[41, 48, 52, 57, 60], [38, 45, 50, 53, 57], [36, 43, 48, 52, 55], [41, 48, 53, 57, 60]],
+      [[43, 50, 55, 59, 62], [40, 47, 52, 55, 59], [36, 43, 48, 52, 59], [38, 45, 50, 54, 57]],
     ],
   },
 };
@@ -75,7 +91,19 @@ export const INTENSITY = { low: 0.18, medium: 0.32, high: 0.5 };
 const STEPS_PER_CHORD = 16; // dos compases de corcheas
 
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
-const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+// Generador pseudoaleatorio con semilla: cada pista tiene su "huella".
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+let rnd = Math.random;
+const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
 
 function makeNoiseBuffer(ctx, type, seconds = 6) {
   const len = Math.floor(ctx.sampleRate * seconds);
@@ -145,7 +173,7 @@ function playPad(ctx, dest, notes, time, dur, level = 0.05, type = 'triangle') {
       const o = ctx.createOscillator();
       o.type = type;
       o.frequency.value = mtof(n);
-      o.detune.value = det + (Math.random() * 4 - 2);
+      o.detune.value = det + (rnd() * 4 - 2);
       o.connect(env);
       o.start(time);
       o.stop(end + 0.05);
@@ -156,7 +184,7 @@ function playPad(ctx, dest, notes, time, dur, level = 0.05, type = 'triangle') {
 
 function playPluck(ctx, dest, midi, time, level = 0.12, decay = 2.4) {
   const pan = ctx.createStereoPanner();
-  pan.pan.value = Math.random() * 0.8 - 0.4;
+  pan.pan.value = rnd() * 0.8 - 0.4;
   const env = ctx.createGain();
   env.gain.setValueAtTime(0, time);
   env.gain.linearRampToValueAtTime(level, time + 0.008);
@@ -178,7 +206,7 @@ function playPluck(ctx, dest, midi, time, level = 0.12, decay = 2.4) {
 
 function playBell(ctx, dest, midi, time, level = 0.05, decay = 5) {
   const pan = ctx.createStereoPanner();
-  pan.pan.value = Math.random() * 1.2 - 0.6;
+  pan.pan.value = rnd() * 1.2 - 0.6;
   const env = ctx.createGain();
   env.gain.setValueAtTime(0, time);
   env.gain.linearRampToValueAtTime(level, time + 0.02);
@@ -208,7 +236,7 @@ function playNoiseBurst(ctx, dest, buffer, time, { dur = 0.04, level = 0.05, fre
   env.gain.setValueAtTime(level, time);
   env.gain.exponentialRampToValueAtTime(0.0005, time + dur);
   src.connect(filt).connect(env).connect(dest);
-  src.start(time, Math.random() * (buffer.duration - 1));
+  src.start(time, rnd() * (buffer.duration - 1));
   src.stop(time + dur + 0.02);
   src.onended = () => env.disconnect();
 }
@@ -295,7 +323,7 @@ function createLayer(engine, genre) {
   if (genre === 'ambient') {
     layer.chord = (t, chord, dur) => playPad(ctx, out, chord, t, dur, 0.045, 'triangle');
     layer.step = (t, i, chord, mode) => {
-      if (Math.random() < mode.noteProb * 0.45) playBell(ctx, out, melody.next(chord, 12, 24), t, 0.045);
+      if (rnd() < mode.noteProb * 0.45) playBell(ctx, out, melody.next(chord, 12, 24), t, 0.045);
     };
     loopNoise(engine.noise.pink, [filter('lowpass', 1200), filter('highpass', 120)], 0.025);
   } else if (genre === 'piano') {
@@ -305,7 +333,7 @@ function createLayer(engine, genre) {
     };
     layer.step = (t, i, chord, mode) => {
       const strong = i % 4 === 0;
-      if (Math.random() < mode.noteProb * (strong ? 1.5 : 0.8)) playPluck(ctx, out, melody.next(chord, 12, 24), t, 0.09, 2.8);
+      if (rnd() < mode.noteProb * (strong ? 1.5 : 0.8)) playPluck(ctx, out, melody.next(chord, 12, 24), t, 0.09, 2.8);
     };
   } else if (genre === 'electronic') {
     layer.chord = (t, chord, dur) => playPad(ctx, out, chord.slice(1), t, dur, 0.03, 'sawtooth');
@@ -314,7 +342,7 @@ function createLayer(engine, genre) {
       if (mode.bpm >= 80 || i % 2 === 0) playBass(ctx, out, chord[0] - 12, t, stepDur * 0.95, 0.07);
       if (i % 2 === 1) playNoiseBurst(ctx, out, engine.noise.white, t, { level: 0.025, dur: 0.03, freq: 7500 });
       if (mode.bpm >= 60 && i % 4 === 0) playKick(ctx, out, t, mode.bpm >= 80 ? 0.18 : 0.1);
-      if (i % 2 === 0 && Math.random() < mode.noteProb * 0.7) playPluck(ctx, out, melody.next(chord, 24, 24), t, 0.045, 1.2);
+      if (i % 2 === 0 && rnd() < mode.noteProb * 0.7) playPluck(ctx, out, melody.next(chord, 24, 24), t, 0.045, 1.2);
     };
     // La capa electrónica pasa por un filtro propio para sonar redonda.
     const warm = filter('lowpass', 3500);
@@ -325,10 +353,10 @@ function createLayer(engine, genre) {
     loopNoise(engine.noise.brown, [filter('lowpass', 500)], 0.07);
     layer.chord = (t, chord, dur) => playPad(ctx, out, chord.slice(0, 3), t, dur, 0.022, 'sine');
     layer.step = (t) => {
-      const drops = 1 + Math.floor(Math.random() * 3);
+      const drops = 1 + Math.floor(rnd() * 3);
       for (let k = 0; k < drops; k++) {
-        playNoiseBurst(ctx, out, engine.noise.white, t + Math.random() * engine.stepDur(), {
-          type: 'bandpass', freq: 1500 + Math.random() * 4500, q: 6, level: 0.05 + Math.random() * 0.06, dur: 0.02 + Math.random() * 0.03,
+        playNoiseBurst(ctx, out, engine.noise.white, t + rnd() * engine.stepDur(), {
+          type: 'bandpass', freq: 1500 + rnd() * 4500, q: 6, level: 0.05 + rnd() * 0.06, dur: 0.02 + rnd() * 0.03,
         });
       }
     };
@@ -357,6 +385,11 @@ export class Engine {
     this.playing = false;
     this.mode = 'focus';
     this.genre = 'ambient';
+    this.track = null;
+    this.chords = MODES.focus.progressions[0];
+    this.bpm = MODES.focus.bpm;
+    this.bright = 1;
+    this.density = 1;
     this.intensity = 'medium';
     this.volume = 0.8;
     this.layer = null;
@@ -409,7 +442,7 @@ export class Engine {
   }
 
   get modeCfg() { return MODES[this.mode]; }
-  stepDur() { return 60 / this.modeCfg.bpm / 2; }
+  stepDur() { return 60 / this.bpm / 2; }
 
   applyMode(ramp = 2) {
     if (!this.ctx) return;
@@ -424,7 +457,7 @@ export class Engine {
     set(this.lfo.frequency, m.amRate);
     set(this.lfoDepth.gain, depth / 2);
     set(this.amGain.gain, 1 - depth / 2);
-    set(this.tone.frequency, m.cutoff);
+    set(this.tone.frequency, m.cutoff * this.bright);
   }
 
   async start() {
@@ -473,37 +506,45 @@ export class Engine {
     this.layer.out.gain.setValueAtTime(0, t);
     this.layer.out.gain.linearRampToValueAtTime(this.layer.level, t + 2);
     // Arranca el pad de inmediato en lugar de esperar al próximo acorde.
-    const m = this.modeCfg;
-    const idx = Math.floor((this.step || 0) / STEPS_PER_CHORD) % m.chords.length;
+    const idx = Math.floor((this.step || 0) / STEPS_PER_CHORD) % this.chords.length;
     const remaining = STEPS_PER_CHORD - ((this.step || 0) % STEPS_PER_CHORD);
-    this.layer.chord(t + 0.05, m.chords[idx], remaining * this.stepDur());
+    this.layer.chord(t + 0.05, this.chords[idx], remaining * this.stepDur());
   }
 
   tick() {
     if (!this.playing) return;
     // En segundo plano los temporizadores se ralentizan: programamos más lejos.
     const ahead = document.hidden ? 2 : 0.3;
-    const m = this.modeCfg;
+    const cfg = { noteProb: this.modeCfg.noteProb * this.density, bpm: this.bpm };
     while (this.nextTime < this.ctx.currentTime + ahead) {
       const i = this.step % STEPS_PER_CHORD;
-      const chord = m.chords[Math.floor(this.step / STEPS_PER_CHORD) % m.chords.length];
+      const chord = this.chords[Math.floor(this.step / STEPS_PER_CHORD) % this.chords.length];
       if (i === 0) this.layer.chord(this.nextTime, chord, STEPS_PER_CHORD * this.stepDur());
-      this.layer.step(this.nextTime, i, chord, m);
+      this.layer.step(this.nextTime, i, chord, cfg);
       this.nextTime += this.stepDur();
       this.step++;
     }
   }
 
-  setMode(mode) {
-    if (mode === this.mode) return;
-    this.mode = mode;
+  // Una pista = modo + sonido + progresión + tonalidad + tempo + brillo + semilla.
+  setTrack(track) {
+    if (this.track && this.track.id === track.id) return;
+    const m = MODES[track.mode];
+    this.track = track;
+    this.mode = track.mode;
+    this.genre = track.genre;
+    const prog = m.progressions[(track.prog || 0) % m.progressions.length];
+    this.chords = prog.map((c) => c.map((n) => n + (track.transpose || 0)));
+    this.bpm = m.bpm * (track.tempo || 1);
+    this.bright = track.bright || 1;
+    this.density = track.density || 1;
+    rnd = mulberry32(track.seed || 1);
     this.applyMode();
-  }
-
-  setGenre(genre) {
-    if (genre === this.genre) return;
-    this.genre = genre;
-    if (this.playing) this.swapLayer();
+    if (this.playing) {
+      this.step = 0;
+      this.nextTime = this.ctx.currentTime + 0.1;
+      this.swapLayer();
+    }
   }
 
   setIntensity(level) {

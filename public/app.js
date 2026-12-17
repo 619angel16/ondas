@@ -1,42 +1,154 @@
 import { Engine, MODES, GENRES } from './engine.js';
+import { TRACKS, trackById, tracksForMode, trackArtURL, trackArtPNG } from './tracks.js';
+import { quotesForMode } from './quotes.js';
+import { createVisualizer } from './viz.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
+const safeParse = (s) => { try { return JSON.parse(s) || {}; } catch (_) { return {}; } };
 
 const engine = new Engine();
+const viz = createVisualizer($('#viz'), engine);
 
 // ---------- Ajustes guardados ----------
 const SETTINGS_KEY = 'ondas.settings';
 const STATS_KEY = 'ondas.stats';
-const defaults = { mode: 'focus', genre: 'ambient', intensity: 'medium', timer: '0', volume: 0.8 };
-const settings = { ...defaults, ...safeParse(localStorage.getItem(SETTINGS_KEY)) };
+const defaults = {
+  mode: 'focus',
+  trackByMode: { focus: 'f01', relax: 'r01', meditate: 'm01', sleep: 's01' },
+  filter: 'all',
+  favorites: [],
+  intensity: 'medium',
+  timer: '0',
+  volume: 0.8,
+  autoNext: true,
+};
+const saved = safeParse(localStorage.getItem(SETTINGS_KEY));
+const settings = { ...defaults, ...saved, trackByMode: { ...defaults.trackByMode, ...(saved.trackByMode || {}) } };
+if (!MODES[settings.mode]) settings.mode = 'focus';
+if (!Array.isArray(settings.favorites)) settings.favorites = [];
 const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 
-function safeParse(s) {
-  try { return JSON.parse(s) || {}; } catch (_) { return {}; }
-}
-
-engine.mode = settings.mode;
-engine.genre = settings.genre;
 engine.intensity = settings.intensity;
 engine.volume = settings.volume;
 
-// ---------- Estado del temporizador ----------
+const isFav = (id) => settings.favorites.includes(id);
+
+// ---------- Temporizador (estado) ----------
 const POMODORO = { work: 25 * 60, rest: 5 * 60 };
 const timer = { remaining: null, phase: 'work', lastTick: null };
+let elapsed = 0;
+let trackElapsed = 0;
 
+// ---------- Pistas ----------
+function currentTrack(mode = settings.mode) {
+  const t = trackById(settings.trackByMode[mode]);
+  return t && t.mode === mode ? t : tracksForMode(mode)[0];
+}
+
+function restTrack() {
+  return TRACKS.find((t) => t.mode === 'relax' && isFav(t.id)) || currentTrack('relax');
+}
+
+const activeTrack = () => (timer.phase === 'rest' ? restTrack() : currentTrack());
+
+function filteredTracks() {
+  const list = tracksForMode(settings.mode);
+  if (settings.filter === 'all') return list;
+  if (settings.filter === 'fav') return list.filter((t) => isFav(t.id));
+  return list.filter((t) => t.genre === settings.filter);
+}
+
+function syncEngine() {
+  const t = activeTrack();
+  engine.setTrack(t);
+  document.body.dataset.mode = t.mode;
+  renderNowPlaying();
+  renderList();
+  updateMediaSession();
+  renderClock();
+  if (quoteViewOpen()) renderQuoteChrome();
+}
+
+function playTrack(id) {
+  const t = trackById(id);
+  if (!t) return;
+  settings.trackByMode[t.mode] = id;
+  settings.mode = t.mode;
+  saveSettings();
+  trackElapsed = 0;
+  if (timer.phase === 'rest') resetTimer();
+  setChecked('.modes', 'data-mode', settings.mode);
+  syncEngine();
+  if (!engine.playing) togglePlay();
+}
+
+function stepTrack(dir) {
+  if (timer.phase === 'rest') return;
+  const list = filteredTracks().length ? filteredTracks() : tracksForMode(settings.mode);
+  const idx = list.findIndex((t) => t.id === currentTrack().id);
+  const next = list[(idx + dir + list.length) % list.length];
+  settings.trackByMode[settings.mode] = next.id;
+  saveSettings();
+  trackElapsed = 0;
+  syncEngine();
+}
+
+const playIcon = '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
+const eqIcon = '<span class="eq"><i></i><i></i><i></i></span>';
+
+function renderNowPlaying() {
+  const t = activeTrack();
+  $('#nowArt').src = trackArtURL(t);
+  $('#nowName').textContent = t.name;
+  const rest = timer.phase === 'rest' ? 'Descanso · ' : '';
+  $('#nowMeta').textContent = `${rest}${GENRES[t.genre]} · ${t.mood} · ${MODES[t.mode].name}`;
+  const fav = isFav(t.id);
+  $('#favBtn').setAttribute('aria-pressed', String(fav));
+  $('#favBtn').setAttribute('aria-label', fav ? 'Quitar de favoritas' : 'Añadir a favoritas');
+}
+
+function renderList() {
+  const list = filteredTracks();
+  const playingId = activeTrack().id;
+  $('#libCount').textContent = `${list.length} de ${tracksForMode(settings.mode).length}`;
+  $('#emptyList').hidden = list.length > 0;
+  $('#trackList').innerHTML = list.map((t) => `
+    <li>
+      <button class="track${t.id === playingId ? ' current' : ''}" data-id="${t.id}" aria-label="Reproducir ${t.name}">
+        <span class="thumb"><img src="${trackArtURL(t)}" alt="" loading="lazy" width="160" height="160" />
+          <span class="thumb-play" aria-hidden="true">${t.id === playingId && engine.playing ? eqIcon : playIcon}</span>
+          ${isFav(t.id) ? '<span class="track-fav" title="Favorita">♥</span>' : ''}
+        </span>
+        <span class="track-name">${t.name}</span>
+        <span class="track-meta">${GENRES[t.genre]} · ${t.mood}</span>
+      </button>
+    </li>`).join('');
+}
+
+$('#trackList').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-id]');
+  if (!b) return;
+  if (b.dataset.id === activeTrack().id && engine.playing) togglePlay();
+  else playTrack(b.dataset.id);
+});
+
+$('#prevBtn').addEventListener('click', () => stepTrack(-1));
+$('#nextBtn').addEventListener('click', () => stepTrack(1));
+$('#favBtn').addEventListener('click', () => {
+  const id = activeTrack().id;
+  settings.favorites = isFav(id) ? settings.favorites.filter((x) => x !== id) : [...settings.favorites, id];
+  saveSettings();
+  renderNowPlaying();
+  renderList();
+});
+
+// ---------- Temporizador ----------
 function resetTimer() {
   timer.phase = 'work';
   if (settings.timer === '0') timer.remaining = null;
   else if (settings.timer === 'pomodoro') timer.remaining = POMODORO.work;
   else timer.remaining = Number(settings.timer) * 60;
-  syncEngineMode();
-  renderClock();
-}
-
-function syncEngineMode() {
-  engine.setMode(timer.phase === 'rest' ? 'relax' : settings.mode);
-  updateMediaSession();
 }
 
 const fmt = (sec) => {
@@ -44,28 +156,23 @@ const fmt = (sec) => {
   const h = Math.floor(sec / 3600);
   const m = Math.floor((sec % 3600) / 60);
   const s = sec % 60;
-  const mm = String(m).padStart(h ? 2 : 1, '0');
-  return (h ? `${h}:` : '') + `${mm}:${String(s).padStart(2, '0')}`;
+  return (h ? `${h}:` : '') + `${String(m).padStart(h ? 2 : 1, '0')}:${String(s).padStart(2, '0')}`;
 };
 
-let elapsed = 0;
+const clockText = () => (timer.remaining == null ? (elapsed ? fmt(elapsed) : '∞') : fmt(timer.remaining));
+
 function renderClock() {
-  const clock = $('#clock');
-  const phase = $('#phase');
   const playing = engine.playing;
-  if (timer.remaining == null) {
-    clock.textContent = elapsed ? fmt(elapsed) : '∞';
-    phase.textContent = playing ? `${MODES[settings.mode].name} · ${GENRES[settings.genre]}` : elapsed ? 'En pausa' : 'Pulsa play para empezar';
-  } else {
-    clock.textContent = fmt(timer.remaining);
-    if (settings.timer === 'pomodoro') {
-      phase.textContent = timer.phase === 'rest' ? 'Descanso · respira y estírate' : `Bloque de ${MODES[settings.mode].name.toLowerCase()}`;
-    } else {
-      phase.textContent = playing ? `${MODES[settings.mode].name} · ${GENRES[settings.genre]}` : 'En pausa';
-    }
-    if (!playing && !elapsed) phase.textContent = 'Pulsa play para empezar';
-  }
-  document.title = playing ? `${clock.textContent} · Ondas` : 'Ondas · Música para concentrarte';
+  const text = clockText();
+  $('#clock').textContent = text;
+  let phase;
+  if (!playing) phase = elapsed ? 'En pausa' : 'Pulsa play para empezar';
+  else if (settings.timer === 'pomodoro') phase = timer.phase === 'rest' ? 'Descanso · respira y estírate' : `Bloque de ${MODES[settings.mode].name.toLowerCase()}`;
+  else if (timer.remaining != null) phase = 'Tiempo restante';
+  else phase = 'Tiempo de sesión';
+  $('#phase').textContent = phase;
+  $('#qClock').textContent = text;
+  document.title = playing ? `${text} · ${activeTrack().name} · Ondas` : 'Ondas · Música para concentrarte';
 }
 
 setInterval(() => {
@@ -74,11 +181,15 @@ setInterval(() => {
   const dt = timer.lastTick ? (now - timer.lastTick) / 1000 : 0;
   timer.lastTick = now;
   elapsed += dt;
-  addStat(engine.mode, dt);
+  addStat(engine.mode, activeTrack().id, dt);
 
   if (timer.remaining != null) {
     timer.remaining -= dt;
-    if (timer.remaining <= 0) onTimerEnd();
+    if (timer.remaining <= 0) { onTimerEnd(); return; }
+  }
+  if (settings.autoNext && timer.phase === 'work') {
+    trackElapsed += dt;
+    if (trackElapsed >= 10 * 60) stepTrack(1);
   }
   renderClock();
 }, 1000);
@@ -88,7 +199,8 @@ async function onTimerEnd() {
     engine.chime();
     timer.phase = timer.phase === 'work' ? 'rest' : 'work';
     timer.remaining = POMODORO[timer.phase];
-    syncEngineMode();
+    trackElapsed = 0;
+    syncEngine();
     notify(timer.phase === 'rest' ? '¡Bloque completado! Toca descansar 5 minutos.' : 'Descanso terminado. Volvemos al trabajo.');
   } else {
     timer.remaining = 0;
@@ -98,6 +210,7 @@ async function onTimerEnd() {
     notify('Sesión terminada.');
     elapsed = 0;
     resetTimer();
+    renderClock();
   }
 }
 
@@ -110,12 +223,14 @@ function notify(text) {
 // ---------- Estadísticas ----------
 const stats = safeParse(localStorage.getItem(STATS_KEY));
 stats.days ||= {};
+stats.tracks ||= {};
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 let unsaved = 0;
-function addStat(mode, sec) {
+function addStat(mode, trackId, sec) {
   const k = dayKey();
   stats.days[k] ||= {};
   stats.days[k][mode] = (stats.days[k][mode] || 0) + sec;
+  stats.tracks[trackId] = (stats.tracks[trackId] || 0) + sec;
   unsaved += sec;
   if (unsaved > 10) saveStats();
 }
@@ -127,6 +242,7 @@ addEventListener('pagehide', saveStats);
 document.addEventListener('visibilitychange', () => document.hidden && saveStats());
 
 const daySum = (k) => Object.values(stats.days[k] || {}).reduce((a, b) => a + b, 0);
+const minLabel = (sec) => { const min = Math.round(sec / 60); return min >= 60 ? `${(min / 60).toFixed(1)} h` : `${min} min`; };
 
 function renderStats() {
   const today = new Date();
@@ -149,17 +265,21 @@ function renderStats() {
   for (const day of Object.values(stats.days)) for (const [m, s] of Object.entries(day)) totals[m] = (totals[m] || 0) + s;
   const max = Math.max(1, ...Object.values(totals));
   $('#sModes').innerHTML = Object.keys(MODES).map((m) => {
-    const min = Math.round((totals[m] || 0) / 60);
     const pct = ((totals[m] || 0) / max) * 100;
-    const label = min >= 60 ? `${(min / 60).toFixed(1)} h` : `${min} min`;
-    return `<li><span>${MODES[m].name}</span><div class="bar"><i style="width:${pct}%"></i></div><em>${label}</em></li>`;
+    return `<li><span>${MODES[m].name}</span><div class="bar"><i style="width:${pct}%"></i></div><em>${minLabel(totals[m] || 0)}</em></li>`;
   }).join('');
+
+  const top = Object.entries(stats.tracks).filter(([id, s]) => trackById(id) && s >= 30).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  $('#sTop').innerHTML = top.length
+    ? top.map(([id, s]) => { const t = trackById(id); return `<li><img src="${trackArtURL(t)}" alt="" width="36" height="36"/><span>${t.name}</span><em>${minLabel(s)}</em></li>`; }).join('')
+    : '<li class="muted">Todavía no hay datos.</li>';
 }
 
 $('#statsBtn').addEventListener('click', () => { saveStats(); renderStats(); $('#stats').showModal(); });
 $('#resetStats').addEventListener('click', () => {
   if (confirm('¿Borrar todo el historial de escucha?')) {
     stats.days = {};
+    stats.tracks = {};
     saveStats();
     renderStats();
   }
@@ -171,23 +291,22 @@ function setChecked(container, attr, value) {
 }
 
 function selectMode(mode) {
+  if (!MODES[mode]) return;
   settings.mode = mode;
   saveSettings();
-  document.body.dataset.mode = timer.phase === 'rest' ? 'relax' : mode;
   setChecked('.modes', 'data-mode', mode);
-  syncEngineMode();
-  renderClock();
+  trackElapsed = 0;
+  syncEngine();
+  if (quoteViewOpen()) showQuote(1, true);
 }
 
 $$('.modes [data-mode]').forEach((b) => b.addEventListener('click', () => selectMode(b.dataset.mode)));
 
-$$('#genres [data-genre]').forEach((b) => b.addEventListener('click', () => {
-  settings.genre = b.dataset.genre;
+$$('#filters [data-filter]').forEach((b) => b.addEventListener('click', () => {
+  settings.filter = b.dataset.filter;
   saveSettings();
-  setChecked('#genres', 'data-genre', settings.genre);
-  engine.setGenre(settings.genre);
-  updateMediaSession();
-  renderClock();
+  setChecked('#filters', 'data-filter', settings.filter);
+  renderList();
 }));
 
 $$('#intensity [data-level]').forEach((b) => b.addEventListener('click', () => {
@@ -203,11 +322,17 @@ $$('#timers [data-timer]').forEach((b) => b.addEventListener('click', () => {
   setChecked('#timers', 'data-timer', settings.timer);
   elapsed = 0;
   resetTimer();
-  document.body.dataset.mode = settings.mode;
+  syncEngine();
   if (settings.timer !== '0' && 'Notification' in window && Notification.permission === 'default') {
     Notification.requestPermission().catch(() => {});
   }
 }));
+
+$('#autoNext').addEventListener('change', (e) => {
+  settings.autoNext = e.target.checked;
+  trackElapsed = 0;
+  saveSettings();
+});
 
 $('#volume').addEventListener('input', (e) => {
   settings.volume = Number(e.target.value);
@@ -217,8 +342,11 @@ $('#volume').addEventListener('input', (e) => {
 
 function setPlayingUI(on) {
   document.body.classList.toggle('playing', on);
-  $('#play').setAttribute('aria-label', on ? 'Pausar' : 'Reproducir');
+  const label = on ? 'Pausar' : 'Reproducir';
+  $('#play').setAttribute('aria-label', label);
+  $('#qPlay').setAttribute('aria-label', label);
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = on ? 'playing' : 'paused';
+  renderList();
   renderClock();
 }
 
@@ -228,157 +356,158 @@ async function togglePlay() {
     await engine.stop();
   } else {
     if (timer.remaining === 0) resetTimer();
+    engine.setTrack(activeTrack());
     await engine.start();
     setPlayingUI(true);
-    drawLoop();
+    viz.start();
   }
 }
 
 $('#play').addEventListener('click', togglePlay);
+$('#qPlay').addEventListener('click', togglePlay);
 
 addEventListener('keydown', (e) => {
-  if (e.target.closest('input, dialog')) return;
-  if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
-  const n = Number(e.key);
-  const keys = Object.keys(MODES);
-  if (n >= 1 && n <= keys.length) selectMode(keys[n - 1]);
+  if (e.target.closest('input, dialog') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.code === 'Space') { e.preventDefault(); togglePlay(); return; }
+  const key = e.key.toLowerCase();
+  if (key === 'n') stepTrack(1);
+  else if (key === 'f') (quoteViewOpen() ? closeQuotes() : openQuotes());
+  else if (key === 'escape' && quoteViewOpen()) closeQuotes();
+  else if (quoteViewOpen() && key === 'arrowright') showQuote(1);
+  else if (quoteViewOpen() && key === 'arrowleft') showQuote(-1);
+  else {
+    const n = Number(e.key);
+    const keys = Object.keys(MODES);
+    if (n >= 1 && n <= keys.length) selectMode(keys[n - 1]);
+  }
 });
 
-// ---------- Media Session (controles en pantalla de bloqueo) ----------
-function updateMediaSession() {
+// ---------- Modo Frases ----------
+const QUOTE_SECONDS = 40;
+const quote = { list: [], index: 0, timer: null, wakeLock: null };
+const quoteViewOpen = () => !$('#quoteView').hidden;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function renderQuoteChrome() {
+  const t = activeTrack();
+  $('#qArt').src = trackArtURL(t);
+  $('#qTrack').textContent = t.name;
+  $('#qMode').textContent = timer.phase === 'rest' ? 'Descanso' : MODES[t.mode].name;
+}
+
+function showQuote(dir = 1, reshuffle = false) {
+  const animate = quote.timer !== null;
+  if (reshuffle || !quote.list.length) {
+    quote.list = shuffle(quotesForMode(activeTrack().mode));
+    quote.index = 0;
+  } else {
+    quote.index = (quote.index + dir + quote.list.length) % quote.list.length;
+  }
+  const q = quote.list[quote.index];
+  const body = $('.q-body');
+  const apply = () => {
+    $('#qText').textContent = q.text;
+    $('#qAuthor').textContent = q.author === 'Ondas' ? '' : `— ${q.author}`;
+    body.classList.remove('fade');
+  };
+  if (animate) { body.classList.add('fade'); setTimeout(apply, 450); } else apply();
+  restartQuoteTimer();
+}
+
+function restartQuoteTimer() {
+  clearInterval(quote.timer);
+  const bar = $('#qBar');
+  bar.style.transition = 'none';
+  bar.style.width = '0%';
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    bar.style.transition = `width ${QUOTE_SECONDS}s linear`;
+    bar.style.width = '100%';
+  }));
+  quote.timer = setInterval(() => showQuote(1), QUOTE_SECONDS * 1000);
+}
+
+async function requestWakeLock() {
+  try {
+    if ('wakeLock' in navigator) {
+      quote.wakeLock = await navigator.wakeLock.request('screen');
+      quote.wakeLock.addEventListener('release', () => { quote.wakeLock = null; });
+    }
+  } catch (_) {}
+}
+
+function openQuotes() {
+  $('#quoteView').hidden = false;
+  document.body.classList.add('quotes-open');
+  renderQuoteChrome();
+  clearInterval(quote.timer);
+  quote.timer = null;
+  showQuote(1, true);
+  $('#qClose').focus();
+  requestWakeLock();
+}
+
+function closeQuotes() {
+  clearInterval(quote.timer);
+  quote.timer = null;
+  $('#quoteView').hidden = true;
+  document.body.classList.remove('quotes-open');
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (quote.wakeLock) quote.wakeLock.release().catch(() => {});
+  $('#quotesBtn').focus();
+}
+
+$('#quotesBtn').addEventListener('click', openQuotes);
+$('#qClose').addEventListener('click', closeQuotes);
+$('#qNext').addEventListener('click', () => showQuote(1));
+$('#qPrev').addEventListener('click', () => showQuote(-1));
+$('#qFull').addEventListener('click', () => {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else if ($('#quoteView').requestFullscreen) $('#quoteView').requestFullscreen().catch(() => {});
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && quoteViewOpen() && !quote.wakeLock) requestWakeLock();
+});
+
+// ---------- Media Session (pantalla de bloqueo) ----------
+let artToken = 0;
+async function updateMediaSession() {
   if (!('mediaSession' in navigator)) return;
-  navigator.mediaSession.metadata = new MediaMetadata({
-    title: `${MODES[engine.mode].name} · ${GENRES[settings.genre]}`,
-    artist: 'Ondas',
-    album: 'Música generativa',
-    artwork: [
-      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-    ],
-  });
+  const t = activeTrack();
+  const meta = { title: t.name, artist: `Ondas · ${MODES[t.mode].name}`, album: GENRES[t.genre] };
+  navigator.mediaSession.metadata = new MediaMetadata({ ...meta, artwork: [{ src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+  const token = ++artToken;
+  const png = await trackArtPNG(t);
+  if (png && token === artToken) {
+    navigator.mediaSession.metadata = new MediaMetadata({ ...meta, artwork: [{ src: png, sizes: '512x512', type: 'image/png' }] });
+  }
 }
 if ('mediaSession' in navigator) {
-  navigator.mediaSession.setActionHandler('play', () => !engine.playing && togglePlay());
-  navigator.mediaSession.setActionHandler('pause', () => engine.playing && togglePlay());
-  navigator.mediaSession.setActionHandler('stop', () => engine.playing && togglePlay());
-}
-
-// ---------- Visualizador ----------
-const canvas = $('#viz');
-const c2d = canvas.getContext('2d');
-let raf = null;
-let freq = null;
-const energy = new Float32Array(16);
-let phase = 0;
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-function resize() {
-  const dpr = Math.min(2, devicePixelRatio || 1);
-  const r = canvas.getBoundingClientRect();
-  canvas.width = r.width * dpr;
-  canvas.height = r.height * dpr;
-  draw();
-}
-addEventListener('resize', resize);
-
-function cssVar(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
-
-function draw() {
-  const w = canvas.width, h = canvas.height;
-  const cx = w / 2, cy = h / 2;
-  const base = Math.min(w, h) * 0.24;
-  c2d.clearRect(0, 0, w, h);
-  const accent = cssVar('--accent');
-  const accent2 = cssVar('--accent-2');
-
-  let bins = null;
-  if (engine.analyser && engine.playing) {
-    freq ||= new Uint8Array(engine.analyser.frequencyBinCount);
-    engine.analyser.getByteFrequencyData(freq);
-    bins = freq;
-  }
-
-  // Anillos que "respiran" lentamente (sin parpadeo rápido).
-  const breath = reduceMotion ? 0 : Math.sin(phase * 0.6) * 0.5 + 0.5;
-  for (let k = 3; k >= 1; k--) {
-    c2d.beginPath();
-    c2d.arc(cx, cy, base * (1 + k * 0.28 + breath * 0.05 * k), 0, Math.PI * 2);
-    c2d.strokeStyle = accent;
-    c2d.globalAlpha = 0.07 + (engine.playing ? 0.05 : 0);
-    c2d.lineWidth = 1.5 * (devicePixelRatio || 1);
-    c2d.stroke();
-  }
-  c2d.globalAlpha = 1;
-
-  // Onda radial a partir del espectro: 16 bandas logarítmicas suavizadas,
-  // repetidas de forma simétrica alrededor del círculo.
-  const BANDS = 16;
-  for (let k = 0; k < BANDS; k++) {
-    let target = 0;
-    if (bins) {
-      const lo = Math.floor(2 * Math.pow(160, k / BANDS));
-      const hi = Math.max(lo + 1, Math.floor(2 * Math.pow(160, (k + 1) / BANDS)));
-      let sum = 0;
-      for (let j = lo; j < hi; j++) sum += bins[j];
-      target = Math.min(1, (sum / (hi - lo) / 255) * (1 + k * 0.12));
-    }
-    energy[k] += (target - energy[k]) * 0.12;
-  }
-  const N = 180;
-  c2d.beginPath();
-  for (let i = 0; i <= N; i++) {
-    const a = (i / N) * Math.PI * 2;
-    // Posición en las bandas: sube y baja 3 veces por vuelta (forma de flor suave).
-    const pos = (0.5 - 0.5 * Math.cos(a * 3 + phase * 0.1)) * (BANDS - 1);
-    const k0 = Math.floor(pos);
-    const f = pos - k0;
-    const v = energy[k0] * (1 - f) + energy[Math.min(BANDS - 1, k0 + 1)] * f;
-    const wobble = Math.sin(a * 6 + phase) * 0.015 + Math.sin(a * 3 - phase * 0.7) * 0.015;
-    const r = base * (1.18 + v * 0.5 + wobble);
-    const x = cx + Math.cos(a) * r;
-    const y = cy + Math.sin(a) * r;
-    i ? c2d.lineTo(x, y) : c2d.moveTo(x, y);
-  }
-  const grad = c2d.createLinearGradient(0, 0, w, h);
-  grad.addColorStop(0, accent);
-  grad.addColorStop(1, accent2);
-  c2d.strokeStyle = grad;
-  c2d.lineWidth = 2.5 * (devicePixelRatio || 1);
-  c2d.globalAlpha = engine.playing ? 0.9 : 0.4;
-  c2d.stroke();
-  c2d.globalAlpha = 1;
-}
-
-function drawLoop() {
-  cancelAnimationFrame(raf);
-  const loop = () => {
-    phase += reduceMotion ? 0 : 0.012;
-    draw();
-    if (engine.playing || (engine.fader && engine.fader.gain.value > 0.01)) raf = requestAnimationFrame(loop);
-  };
-  raf = requestAnimationFrame(loop);
+  const set = (a, fn) => { try { navigator.mediaSession.setActionHandler(a, fn); } catch (_) {} };
+  set('play', () => !engine.playing && togglePlay());
+  set('pause', () => engine.playing && togglePlay());
+  set('stop', () => engine.playing && togglePlay());
+  set('nexttrack', () => stepTrack(1));
+  set('previoustrack', () => stepTrack(-1));
 }
 
 // ---------- Arranque ----------
-function restoreUI() {
-  setChecked('.modes', 'data-mode', settings.mode);
-  setChecked('#genres', 'data-genre', settings.genre);
-  setChecked('#intensity', 'data-level', settings.intensity);
-  setChecked('#timers', 'data-timer', settings.timer);
-  $('#volume').value = settings.volume;
-  document.body.dataset.mode = settings.mode;
-  resetTimer();
-  resize();
-}
-restoreUI();
-
-// El fondo cambia con la fase del Pomodoro.
-const observer = new MutationObserver(() => draw());
-observer.observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
-setInterval(() => {
-  const wanted = timer.phase === 'rest' ? 'relax' : settings.mode;
-  if (document.body.dataset.mode !== wanted) document.body.dataset.mode = wanted;
-}, 1000);
+setChecked('.modes', 'data-mode', settings.mode);
+setChecked('#filters', 'data-filter', settings.filter);
+setChecked('#intensity', 'data-level', settings.intensity);
+setChecked('#timers', 'data-timer', settings.timer);
+$('#volume').value = settings.volume;
+$('#autoNext').checked = settings.autoNext;
+resetTimer();
+syncEngine();
+viz.resize();
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
