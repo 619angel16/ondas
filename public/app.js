@@ -62,6 +62,7 @@ function filteredTracks() {
 function syncEngine() {
   const t = activeTrack();
   engine.setTrack(t);
+  renderSections(engine.sectionInfo());
   document.body.dataset.mode = t.mode;
   renderNowPlaying();
   renderList();
@@ -93,6 +94,29 @@ function stepTrack(dir) {
   trackElapsed = 0;
   syncEngine();
 }
+
+// Estructura de la pista: un segmento por sección, el actual con su progreso.
+function renderSections(info) {
+  const total = info.sections.reduce((n, s) => n + s.cycles, 0);
+  $('#segs').innerHTML = info.sections.map((s, i) => {
+    const state = i < info.index ? 'done' : i === info.index ? 'current' : '';
+    return `<span class="seg ${state}" style="flex:${s.cycles / total}" title="${s.label}"><i></i></span>`;
+  }).join('');
+  const cur = $('#segs .seg.current i');
+  if (cur && engine.playing) {
+    // Rellena el segmento actual al ritmo de la música.
+    const start = info.cycle / info.sections[info.index].cycles;
+    const end = (info.cycle + 1) / info.sections[info.index].cycles;
+    cur.style.width = `${start * 100}%`;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      cur.style.transition = `width ${info.cycleSeconds}s linear`;
+      cur.style.width = `${end * 100}%`;
+    }));
+  }
+  const loop = info.loop ? ` · vuelta ${info.loop + 1}` : '';
+  $('#segLabel').textContent = `${info.label}${loop}`;
+}
+engine.onSection = renderSections;
 
 const playIcon = '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
 const eqIcon = '<span class="eq"><i></i><i></i><i></i></span>';
@@ -346,6 +370,7 @@ function setPlayingUI(on) {
   $('#play').setAttribute('aria-label', label);
   $('#qPlay').setAttribute('aria-label', label);
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = on ? 'playing' : 'paused';
+  renderSections(engine.sectionInfo());
   renderList();
   renderClock();
 }

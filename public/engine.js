@@ -88,7 +88,58 @@ export const GENRES = {
 
 export const INTENSITY = { low: 0.18, medium: 0.32, high: 0.5 };
 
+// Estructura de cada pista: secciones con su "energía" (0–1). Una sección dura
+// `cycles` vueltas a la progresión (4 acordes). `prog` cambia la armonía y al
+// terminar se vuelve a `loopTo` con variaciones. En Sueño la energía baja poco a poco.
+export const ARRANGEMENTS = {
+  focus: {
+    loopTo: 1,
+    sections: [
+      { label: 'Intro', cycles: 2, energy: 0.25 },
+      { label: 'Entrada', cycles: 3, energy: 0.5 },
+      { label: 'Núcleo', cycles: 4, energy: 0.8 },
+      { label: 'Variación', cycles: 3, energy: 0.7, prog: 1 },
+      { label: 'Respiro', cycles: 2, energy: 0.4 },
+      { label: 'Núcleo II', cycles: 4, energy: 0.9, prog: 2 },
+      { label: 'Transición', cycles: 2, energy: 0.55 },
+    ],
+  },
+  relax: {
+    loopTo: 1,
+    sections: [
+      { label: 'Intro', cycles: 2, energy: 0.2 },
+      { label: 'Calma', cycles: 3, energy: 0.45 },
+      { label: 'Apertura', cycles: 3, energy: 0.65 },
+      { label: 'Variación', cycles: 3, energy: 0.55, prog: 1 },
+      { label: 'Respiro', cycles: 2, energy: 0.3 },
+      { label: 'Apertura II', cycles: 3, energy: 0.7, prog: 2 },
+    ],
+  },
+  meditate: {
+    loopTo: 1,
+    sections: [
+      { label: 'Inicio', cycles: 2, energy: 0.15 },
+      { label: 'Asentarse', cycles: 3, energy: 0.35 },
+      { label: 'Profundidad', cycles: 4, energy: 0.5 },
+      { label: 'Variación', cycles: 3, energy: 0.42, prog: 1 },
+      { label: 'Quietud', cycles: 3, energy: 0.22 },
+    ],
+  },
+  sleep: {
+    loopTo: 3,
+    sections: [
+      { label: 'Inicio', cycles: 2, energy: 0.42 },
+      { label: 'Descenso', cycles: 3, energy: 0.3 },
+      { label: 'Calma', cycles: 3, energy: 0.2, prog: 1 },
+      { label: 'Profundo', cycles: 4, energy: 0.12 },
+      { label: 'Muy profundo', cycles: 6, energy: 0.06, prog: 2 },
+    ],
+  },
+};
+
 const STEPS_PER_CHORD = 16; // dos compases de corcheas
+const CHORDS_PER_CYCLE = 4;
+const STEPS_PER_CYCLE = STEPS_PER_CHORD * CHORDS_PER_CYCLE;
 
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 // Generador pseudoaleatorio con semilla: cada pista tiene su "huella".
@@ -273,23 +324,79 @@ function playKick(ctx, dest, time, level = 0.22) {
   o.onended = () => env.disconnect();
 }
 
-// ---------- Capas por género ----------
-// Cada capa tiene una salida propia (out) para poder hacer fundidos
-// al cambiar de género sin cortar el sonido.
 
-class Melody {
-  constructor() { this.last = null; }
-  next(chord, low = 12, high = 24) {
-    const pool = [];
-    for (const n of chord) { pool.push(n + low); pool.push(n + high); }
-    pool.sort((a, b) => a - b);
-    if (this.last == null) { this.last = pick(pool); return this.last; }
-    // Paso cercano a la nota anterior: melodías suaves y predecibles.
-    const near = pool.filter((n) => Math.abs(n - this.last) <= 7 && n !== this.last);
-    this.last = pick(near.length ? near : pool);
-    return this.last;
+function playSub(ctx, dest, midi, time, dur, level = 0.06) {
+  const o = ctx.createOscillator();
+  o.frequency.value = mtof(midi);
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0, time);
+  env.gain.linearRampToValueAtTime(level, time + 0.6);
+  env.gain.setValueAtTime(level, time + dur * 0.8);
+  env.gain.linearRampToValueAtTime(0, time + dur + 0.8);
+  o.connect(env).connect(dest);
+  o.start(time);
+  o.stop(time + dur + 0.9);
+  o.onended = () => env.disconnect();
+}
+
+// "Swell" de ruido filtrado que anuncia una sección con más energía.
+function playSwell(ctx, dest, buffer, time, dur = 4, level = 0.05) {
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  src.loop = true;
+  const filt = ctx.createBiquadFilter();
+  filt.type = 'bandpass';
+  filt.Q.value = 0.8;
+  filt.frequency.setValueAtTime(400, time - dur);
+  filt.frequency.exponentialRampToValueAtTime(5000, time);
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0, time - dur);
+  env.gain.linearRampToValueAtTime(level, time - 0.05);
+  env.gain.linearRampToValueAtTime(0, time + 1.2);
+  src.connect(filt).connect(env).connect(dest);
+  src.start(Math.max(ctx.currentTime, time - dur));
+  src.stop(time + 1.3);
+  src.onended = () => env.disconnect();
+}
+
+// ---------- Motivo melódico ----------
+// Un patrón de 16 pasos (dos compases) con grados del acorde. Se repite sobre
+// cada acorde, de modo que la melodía es reconocible, y muta poco a poco.
+
+class Motif {
+  constructor() {
+    this.pattern = new Array(STEPS_PER_CHORD).fill(-1);
+    this.octave = 12;
+  }
+
+  regenerate(density) {
+    this.density = density;
+    this.octave = rnd() < 0.6 ? 12 : 24;
+    this.pattern = this.pattern.map((_, i) => this.newStep(i));
+  }
+
+  newStep(i) {
+    const weight = i % 8 === 0 ? 1.8 : i % 4 === 0 ? 1.3 : i % 2 === 0 ? 0.9 : 0.45;
+    return rnd() < this.density * weight ? Math.floor(rnd() * 6) : -1;
+  }
+
+  mutate(amount = 0.2) {
+    this.pattern = this.pattern.map((v, i) => (rnd() < amount ? this.newStep(i) : v));
+  }
+
+  note(i, chord, extra = 0) {
+    const d = this.pattern[i];
+    if (d < 0) return null;
+    const tones = chord.slice(1);
+    const n = tones[d % tones.length] + (d >= tones.length ? 12 : 0);
+    return n + this.octave + extra;
   }
 }
+
+// ---------- Capas por sonido ----------
+// Cada capa tiene su salida (out) para hacer fundidos y reacciona a la energía
+// de la sección: con poca energía solo suena lo esencial; con más, entran
+// bajo, arpegios, percusión...
 
 function createLayer(engine, genre) {
   const { ctx } = engine;
@@ -297,10 +404,14 @@ function createLayer(engine, genre) {
   out.gain.value = 0;
   out.connect(engine.musicBus);
   const sources = [];
-  const melody = new Melody();
   const LEVELS = { ambient: 1.3, piano: 2.2, electronic: 2.4, rain: 2.4, brown: 2.0 };
-  const layer = { out, genre, level: LEVELS[genre] || 1, chord() {}, step() {} };
+  const layer = { out, genre, level: LEVELS[genre] || 1, chord() {}, step() {}, setEnergy() {} };
 
+  const filter = (type, freq, q = 0.7) => {
+    const f = ctx.createBiquadFilter();
+    f.type = type; f.frequency.value = freq; f.Q.value = q;
+    return f;
+  };
   const loopNoise = (buffer, filters, level) => {
     const src = ctx.createBufferSource();
     src.buffer = buffer;
@@ -310,59 +421,85 @@ function createLayer(engine, genre) {
     const g = ctx.createGain();
     g.gain.value = level;
     node.connect(g).connect(out);
-    src.start();
+    src.start(0, Math.random() * 5);
     sources.push(src);
     return g;
   };
-  const filter = (type, freq, q = 0.7) => {
-    const f = ctx.createBiquadFilter();
-    f.type = type; f.frequency.value = freq; f.Q.value = q;
-    return f;
+  const ramp = (param, v, t, secs = 6) => {
+    param.cancelScheduledValues(t);
+    param.setValueAtTime(param.value, t);
+    param.linearRampToValueAtTime(v, t + secs);
+  };
+  const arpNote = (chord, i, base) => {
+    const tones = [...chord.slice(0, 4), chord[1] + 12];
+    const order = [0, 1, 2, 3, 4, 3, 2, 1];
+    return tones[order[(i / 2) % order.length]] + base;
   };
 
   if (genre === 'ambient') {
-    layer.chord = (t, chord, dur) => playPad(ctx, out, chord, t, dur, 0.045, 'triangle');
-    layer.step = (t, i, chord, mode) => {
-      if (rnd() < mode.noteProb * 0.45) playBell(ctx, out, melody.next(chord, 12, 24), t, 0.045);
-    };
     loopNoise(engine.noise.pink, [filter('lowpass', 1200), filter('highpass', 120)], 0.025);
-  } else if (genre === 'piano') {
-    layer.chord = (t, chord, dur) => {
-      playPad(ctx, out, chord.slice(0, 3), t, dur, 0.025, 'sine');
-      playPluck(ctx, out, chord[0] - 12, t, 0.1, 4);
+    layer.chord = (t, chord, dur, c) => {
+      playPad(ctx, out, chord, t, dur, 0.03 + 0.025 * c.energy, 'triangle');
+      if (c.energy > 0.5) playSub(ctx, out, chord[0] - 12, t, dur, 0.06 * c.energy);
     };
-    layer.step = (t, i, chord, mode) => {
-      const strong = i % 4 === 0;
-      if (rnd() < mode.noteProb * (strong ? 1.5 : 0.8)) playPluck(ctx, out, melody.next(chord, 12, 24), t, 0.09, 2.8);
+    layer.step = (t, i, chord, c) => {
+      const n = c.motif.note(i, chord, 12);
+      if (n && rnd() < 0.35 + 0.5 * c.energy) playBell(ctx, out, n, t, 0.04);
+      if (c.energy > 0.6 && i % 2 === 0 && rnd() < 0.75) playPluck(ctx, out, arpNote(chord, i, 24), t, 0.022, 1.4);
+    };
+  } else if (genre === 'piano') {
+    layer.chord = (t, chord, dur, c) => {
+      playPad(ctx, out, chord.slice(0, 3), t, dur, 0.012 + 0.016 * c.energy, 'sine');
+      playPluck(ctx, out, chord[0] - 12, t, 0.09, 4);
+    };
+    layer.step = (t, i, chord, c) => {
+      // Mano izquierda: acorde partido cuando hay energía.
+      if (c.energy > 0.5 && i % 2 === 0 && i > 0) playPluck(ctx, out, arpNote(chord, i, 0), t, 0.035 + 0.02 * c.energy, 2.2);
+      else if (c.energy > 0.3 && i === 8) playPluck(ctx, out, chord[1] - 12, t, 0.06, 3);
+      // Mano derecha: el motivo.
+      const n = c.motif.note(i, chord);
+      if (n) playPluck(ctx, out, n, t, 0.085, 2.8);
     };
   } else if (genre === 'electronic') {
-    layer.chord = (t, chord, dur) => playPad(ctx, out, chord.slice(1), t, dur, 0.03, 'sawtooth');
-    layer.step = (t, i, chord, mode) => {
-      const stepDur = engine.stepDur();
-      if (mode.bpm >= 80 || i % 2 === 0) playBass(ctx, out, chord[0] - 12, t, stepDur * 0.95, 0.07);
-      if (i % 2 === 1) playNoiseBurst(ctx, out, engine.noise.white, t, { level: 0.025, dur: 0.03, freq: 7500 });
-      if (mode.bpm >= 60 && i % 4 === 0) playKick(ctx, out, t, mode.bpm >= 80 ? 0.18 : 0.1);
-      if (i % 2 === 0 && rnd() < mode.noteProb * 0.7) playPluck(ctx, out, melody.next(chord, 24, 24), t, 0.045, 1.2);
-    };
-    // La capa electrónica pasa por un filtro propio para sonar redonda.
-    const warm = filter('lowpass', 3500);
+    const warm = filter('lowpass', 2500);
     out.disconnect();
     out.connect(warm).connect(engine.musicBus);
+    layer.setEnergy = (e, t) => ramp(warm.frequency, 1400 + 3200 * e, t);
+    layer.chord = (t, chord, dur, c) => playPad(ctx, out, chord.slice(1), t, dur, 0.018 + 0.016 * c.energy, 'sawtooth');
+    layer.step = (t, i, chord, c) => {
+      const e = c.energy;
+      const sd = engine.stepDur();
+      if (e > 0.3 && (e > 0.65 || i % 4 === 0)) playBass(ctx, out, chord[0] - 12, t, sd * (e > 0.65 ? 0.95 : 1.9), 0.07);
+      if (e > 0.5 && i % 2 === 1) playNoiseBurst(ctx, out, engine.noise.white, t, { level: 0.018 + 0.012 * e, dur: 0.03, freq: 7500 });
+      if (e > 0.78 && i % 8 === 6) playNoiseBurst(ctx, out, engine.noise.white, t, { level: 0.02, dur: 0.18, freq: 6000 });
+      if (e > 0.62 && c.bpm >= 60 && i % 4 === 0) playKick(ctx, out, t, c.bpm >= 80 ? 0.17 : 0.1);
+      const n = c.motif.note(i, chord, 12);
+      if (n && i % 2 === 0) playPluck(ctx, out, n, t, 0.045, 1.2);
+    };
   } else if (genre === 'rain') {
-    loopNoise(engine.noise.pink, [filter('highpass', 400), filter('lowpass', 5000)], 0.16);
+    const rain = loopNoise(engine.noise.pink, [filter('highpass', 400), filter('lowpass', 5000)], 0.14);
     loopNoise(engine.noise.brown, [filter('lowpass', 500)], 0.07);
-    layer.chord = (t, chord, dur) => playPad(ctx, out, chord.slice(0, 3), t, dur, 0.022, 'sine');
-    layer.step = (t) => {
-      const drops = 1 + Math.floor(rnd() * 3);
+    layer.setEnergy = (e, t) => ramp(rain.gain, 0.1 + 0.1 * e, t, 10);
+    layer.chord = (t, chord, dur, c) => playPad(ctx, out, chord.slice(0, 3), t, dur, 0.012 + 0.02 * c.energy, 'sine');
+    layer.step = (t, i, chord, c) => {
+      const drops = Math.floor(rnd() * (1.5 + 3 * c.energy));
       for (let k = 0; k < drops; k++) {
         playNoiseBurst(ctx, out, engine.noise.white, t + rnd() * engine.stepDur(), {
           type: 'bandpass', freq: 1500 + rnd() * 4500, q: 6, level: 0.05 + rnd() * 0.06, dur: 0.02 + rnd() * 0.03,
         });
       }
+      // Un piano lejano bajo la lluvia cuando la sección lo pide.
+      const n = c.energy > 0.35 ? c.motif.note(i, chord) : null;
+      if (n && rnd() < 0.5) playPluck(ctx, out, n, t, 0.04, 3.2);
     };
   } else if (genre === 'brown') {
-    loopNoise(engine.noise.brown, [filter('lowpass', 700)], 0.35);
-    loopNoise(engine.noise.pink, [filter('lowpass', 2500)], 0.03);
+    const lp = filter('lowpass', 700);
+    loopNoise(engine.noise.brown, [lp], 0.35);
+    const air = loopNoise(engine.noise.pink, [filter('lowpass', 2500)], 0.03);
+    layer.setEnergy = (e, t) => {
+      ramp(lp.frequency, 420 + 520 * e, t, 12);
+      ramp(air.gain, 0.015 + 0.035 * e, t, 12);
+    };
   }
 
   layer.stop = (when) => {
@@ -385,15 +522,20 @@ export class Engine {
     this.playing = false;
     this.mode = 'focus';
     this.genre = 'ambient';
+    this.intensity = 'medium';
+    this.volume = 0.8;
+    this.layer = null;
+    this.timer = null;
     this.track = null;
     this.chords = MODES.focus.progressions[0];
     this.bpm = MODES.focus.bpm;
     this.bright = 1;
     this.density = 1;
-    this.intensity = 'medium';
-    this.volume = 0.8;
-    this.layer = null;
-    this.timer = null;
+    this.energy = 0.3;
+    this.motif = new Motif();
+    this.section = { index: 0, cycle: 0, loop: 0 };
+    this.onSection = null; // callback para la interfaz
+    this.step = 0;
   }
 
   init() {
@@ -442,7 +584,10 @@ export class Engine {
   }
 
   get modeCfg() { return MODES[this.mode]; }
+  get arrangement() { return ARRANGEMENTS[this.mode]; }
   stepDur() { return 60 / this.bpm / 2; }
+
+  toneTarget() { return this.modeCfg.cutoff * this.bright * (0.6 + 0.55 * this.energy); }
 
   applyMode(ramp = 2) {
     if (!this.ctx) return;
@@ -457,7 +602,94 @@ export class Engine {
     set(this.lfo.frequency, m.amRate);
     set(this.lfoDepth.gain, depth / 2);
     set(this.amGain.gain, 1 - depth / 2);
-    set(this.tone.frequency, m.cutoff * this.bright);
+    set(this.tone.frequency, this.toneTarget());
+  }
+
+  // ---- Secciones ----
+
+  sectionInfo() {
+    const arr = this.arrangement;
+    const s = arr.sections[this.section.index];
+    return {
+      sections: arr.sections,
+      index: this.section.index,
+      cycle: this.section.cycle,
+      label: s.label,
+      energy: s.energy,
+      cycleSeconds: STEPS_PER_CYCLE * this.stepDur(),
+      loop: this.section.loop,
+    };
+  }
+
+  // Prepara la sección actual: energía, armonía, motivo y timbre.
+  enterSection(time, { immediate = false } = {}) {
+    const s = this.arrangement.sections[this.section.index];
+    const prevEnergy = this.energy;
+    this.energy = s.energy;
+    const m = this.modeCfg;
+    const progIdx = ((this.track ? this.track.prog : 0) + (s.prog || 0) + this.section.loop) % m.progressions.length;
+    const transpose = this.track ? this.track.transpose || 0 : 0;
+    this.chords = m.progressions[progIdx].map((c) => c.map((n) => n + transpose));
+    this.motif.regenerate(m.noteProb * this.density * (0.35 + 0.9 * this.energy));
+
+    if (this.ctx) {
+      const t = Math.max(time, this.ctx.currentTime);
+      const secs = immediate ? 0.5 : 8;
+      for (const [param, v] of [[this.tone.frequency, this.toneTarget()], [this.reverbSend.gain, 0.45 - 0.17 * this.energy]]) {
+        param.cancelScheduledValues(t);
+        param.setValueAtTime(param.value, t);
+        param.linearRampToValueAtTime(v, t + secs);
+      }
+      if (this.layer) this.layer.setEnergy(this.energy, t);
+      if (!immediate && this.playing && this.energy > prevEnergy + 0.15 && this.mode !== 'sleep' && this.genre !== 'brown') {
+        playSwell(this.ctx, this.layer.out, this.noise.pink, time, Math.min(6, STEPS_PER_CHORD * this.stepDur()), 0.04);
+      }
+    }
+    if (this.onSection) {
+      const delay = this.ctx ? Math.max(0, (time - this.ctx.currentTime) * 1000) : 0;
+      setTimeout(() => this.onSection && this.onSection(this.sectionInfo()), delay);
+    }
+  }
+
+  advanceCycle(time) {
+    const arr = this.arrangement;
+    this.section.cycle++;
+    if (this.section.cycle >= arr.sections[this.section.index].cycles) {
+      this.section.cycle = 0;
+      this.section.index++;
+      if (this.section.index >= arr.sections.length) {
+        this.section.index = arr.loopTo;
+        this.section.loop++;
+      }
+      this.enterSection(time);
+    } else {
+      this.motif.mutate(0.2);
+      if (this.onSection) {
+        const delay = Math.max(0, (time - this.ctx.currentTime) * 1000);
+        setTimeout(() => this.onSection && this.onSection(this.sectionInfo()), delay);
+      }
+    }
+  }
+
+  // Una pista = modo + sonido + progresión + tonalidad + tempo + brillo + semilla.
+  setTrack(track) {
+    if (this.track && this.track.id === track.id) return;
+    const m = MODES[track.mode];
+    this.track = track;
+    this.mode = track.mode;
+    this.genre = track.genre;
+    this.bpm = m.bpm * (track.tempo || 1);
+    this.bright = track.bright || 1;
+    this.density = track.density || 1;
+    rnd = mulberry32(track.seed || 1);
+    this.section = { index: 0, cycle: 0, loop: 0 };
+    this.step = 0;
+    this.enterSection(this.ctx ? this.ctx.currentTime : 0, { immediate: true });
+    this.applyMode();
+    if (this.playing) {
+      this.nextTime = this.ctx.currentTime + 0.1;
+      this.swapLayer();
+    }
   }
 
   async start() {
@@ -469,15 +701,18 @@ export class Engine {
     if (this.playing) return;
     this.playing = true;
     const t = this.ctx.currentTime;
+    // Al reanudar, la pista sigue en la sección donde estaba, desde el inicio de su vuelta.
+    this.step = 0;
+    this.applyMode(0);
     this.swapLayer();
     this.fader.gain.cancelScheduledValues(t);
     this.fader.gain.setValueAtTime(this.fader.gain.value, t);
     this.fader.gain.linearRampToValueAtTime(1, t + 3);
-    this.step = 0;
     this.nextTime = t + 0.1;
     clearInterval(this.timer);
     this.timer = setInterval(() => this.tick(), 50);
     this.tick();
+    if (this.onSection) this.onSection(this.sectionInfo());
   }
 
   stop(fade = 1.5) {
@@ -503,47 +738,32 @@ export class Engine {
     const t = this.ctx.currentTime;
     if (this.layer) this.layer.stop(t);
     this.layer = createLayer(this, this.genre);
+    this.layer.setEnergy(this.energy, t);
     this.layer.out.gain.setValueAtTime(0, t);
     this.layer.out.gain.linearRampToValueAtTime(this.layer.level, t + 2);
-    // Arranca el pad de inmediato en lugar de esperar al próximo acorde.
-    const idx = Math.floor((this.step || 0) / STEPS_PER_CHORD) % this.chords.length;
-    const remaining = STEPS_PER_CHORD - ((this.step || 0) % STEPS_PER_CHORD);
-    this.layer.chord(t + 0.05, this.chords[idx], remaining * this.stepDur());
+    // El pad arranca de inmediato en lugar de esperar al próximo acorde.
+    const idx = Math.floor(this.step / STEPS_PER_CHORD) % this.chords.length;
+    const remaining = STEPS_PER_CHORD - (this.step % STEPS_PER_CHORD);
+    this.layer.chord(t + 0.05, this.chords[idx], remaining * this.stepDur(), this.stepCfg());
+  }
+
+  stepCfg() {
+    return { energy: this.energy, bpm: this.bpm, motif: this.motif };
   }
 
   tick() {
     if (!this.playing) return;
     // En segundo plano los temporizadores se ralentizan: programamos más lejos.
     const ahead = document.hidden ? 2 : 0.3;
-    const cfg = { noteProb: this.modeCfg.noteProb * this.density, bpm: this.bpm };
     while (this.nextTime < this.ctx.currentTime + ahead) {
+      if (this.step > 0 && this.step % STEPS_PER_CYCLE === 0) this.advanceCycle(this.nextTime);
+      const cfg = this.stepCfg();
       const i = this.step % STEPS_PER_CHORD;
       const chord = this.chords[Math.floor(this.step / STEPS_PER_CHORD) % this.chords.length];
-      if (i === 0) this.layer.chord(this.nextTime, chord, STEPS_PER_CHORD * this.stepDur());
+      if (i === 0 && this.step > 0) this.layer.chord(this.nextTime, chord, STEPS_PER_CHORD * this.stepDur(), cfg);
       this.layer.step(this.nextTime, i, chord, cfg);
       this.nextTime += this.stepDur();
       this.step++;
-    }
-  }
-
-  // Una pista = modo + sonido + progresión + tonalidad + tempo + brillo + semilla.
-  setTrack(track) {
-    if (this.track && this.track.id === track.id) return;
-    const m = MODES[track.mode];
-    this.track = track;
-    this.mode = track.mode;
-    this.genre = track.genre;
-    const prog = m.progressions[(track.prog || 0) % m.progressions.length];
-    this.chords = prog.map((c) => c.map((n) => n + (track.transpose || 0)));
-    this.bpm = m.bpm * (track.tempo || 1);
-    this.bright = track.bright || 1;
-    this.density = track.density || 1;
-    rnd = mulberry32(track.seed || 1);
-    this.applyMode();
-    if (this.playing) {
-      this.step = 0;
-      this.nextTime = this.ctx.currentTime + 0.1;
-      this.swapLayer();
     }
   }
 

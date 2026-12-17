@@ -20,6 +20,11 @@ cada sesión es distinta y no se acaba nunca.
 - **Biblioteca de 36 pistas originales** con nombre y portada propias (generadas por código).
   Cada pista es una receta para el generador: sonido (Ambiente, Piano, Electrónica, Lluvia,
   Ruido marrón), progresión de acordes, tonalidad, tempo, brillo y semilla.
+- **Pistas que evolucionan**: cada pista tiene estructura (intro, entrada, núcleo,
+  variación, respiro…) con una "energía" por sección. Con poca energía suenan pocas cosas;
+  con más entran bajo, arpegios, percusión o más lluvia, el filtro se abre y cambia la
+  armonía. La melodía es un motivo que se repite y muta poco a poco. En Sueño la energía
+  va bajando hasta quedar un fondo muy suave.
 - **Sonando ahora** con portada, pista anterior/siguiente, favoritas y filtros por sonido.
   Opcionalmente cambia de pista cada 10 minutos.
 - **Modo Frases**: pantalla inmersiva con citas que rotan cada 40 s (autores clásicos y
