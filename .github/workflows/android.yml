@@ -105,23 +105,26 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/robolectric-deps
-          key: robolectric-android-all-14-10818077-i7
+          key: robolectric-android-all-14-10818077-15-12650502-i7
       - name: Descargar el Android de Robolectric
         working-directory: .
         run: |
           set -eu
-          f=android-all-instrumented-14-robolectric-10818077-i7.jar
           d=~/robolectric-deps; mkdir -p "$d"
-          ok() { [ -f "$d/$f" ] && [ "$(stat -c %s "$d/$f")" -gt 10000000 ]; }
-          for i in 1 2 3 4 5 6; do
-            ok && break
-            for host in repo.maven.apache.org repo1.maven.org; do
-              curl -fsSL --retry 2 -o "$d/$f" \
-                "https://$host/maven2/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7/$f" && ok && break || rm -f "$d/$f"
+          # Robolectric pide la de Android 14 (la de las pruebas) y también la de 15 (la de compileSdk).
+          for v in 14-robolectric-10818077-i7 15-robolectric-12650502-i7; do
+            f=android-all-instrumented-$v.jar
+            ok() { [ -f "$d/$f" ] && [ "$(stat -c %s "$d/$f")" -gt 10000000 ]; }
+            for i in 1 2 3 4 5 6; do
+              ok && break
+              for host in repo.maven.apache.org repo1.maven.org; do
+                curl -fsSL --retry 2 -o "$d/$f" \
+                  "https://$host/maven2/org/robolectric/android-all-instrumented/$v/$f" && ok && break || rm -f "$d/$f"
+              done
+              ok || sleep $((i * 20))
             done
-            ok || sleep $((i * 20))
+            ok || { echo "::error::No se pudo descargar $f"; exit 1; }
           done
-          ok || { echo "::error::No se pudo descargar $f"; exit 1; }
           ls -la "$d"
       - name: Pruebas de interfaz
         env:
