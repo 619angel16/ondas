@@ -72,6 +72,7 @@ public/           Sitio estático (lo que se publica)
 src/
   worker.js       Worker de Cloudflare: contraseña de acceso y archivos estáticos
 wrangler.toml     Configuración del Worker
+android/          App nativa para Android (Kotlin + Jetpack Compose)
 ```
 
 ## Privacidad: contraseña
@@ -95,6 +96,48 @@ Para probar la contraseña en local, crea un archivo `.dev.vars` con `APP_PASSWO
 
 El repositorio está conectado a Cloudflare (Workers Builds): cada `push` a `main` se
 publica solo con `npx wrangler deploy`. Toda la configuración está en `wrangler.toml`.
+
+## App para Android
+
+En `android/` está Ondas como app nativa, hecha con **Kotlin y Jetpack Compose**. Comparte
+con la web el catálogo (modos, 135 pistas, 82 frases) y las escenas.
+
+- **Instalar**: en GitHub → *Releases*, descarga el último `Ondas-android-v1.0.N.apk` desde
+  el móvil y ábrelo (la primera vez Android pide permitir instalar apps de esa fuente).
+  Cada versión nueva se instala encima de la anterior sin perder ajustes ni estadísticas.
+- **Sonido**: el motor generativo está portado a Kotlin y sintetiza el audio muestra a muestra
+  (pads, piano, campanas, bajo, percusión, lluvia, ruido marrón, reverberación y
+  compresor). Las pistas generadas y las grabaciones de Wikimedia Commons pasan por el
+  mismo reproductor (Media3/ExoPlayer) y por la misma **modulación de amplitud** en tiempo
+  real, que sigue al modo y a la intensidad.
+- **En segundo plano**: la música sigue con la pantalla apagada, con controles en la
+  notificación, la pantalla de bloqueo y los auriculares; se pausa al desconectarlos.
+- **Todo lo de la web**: modos, biblioteca con portadas y filtros, favoritas, estructura de
+  la pista, temporizador y Pomodoro con campana y aviso, cambio de pista cada 10 minutos,
+  escenas animadas (las mismas, dibujadas con Canvas), vista inmersiva con frases (pantalla
+  siempre encendida) y estadísticas.
+
+Estructura:
+
+```
+android/
+  tools/export-catalog.mjs   Copia el catálogo y las escenas de public/ a los assets
+  app/src/main/java/app/ondas/
+    audio/      Sintetizador (Synth, Dsp), fuente WAV para ExoPlayer, AM, campana
+    playback/   Conductor (lista, temporizador, estadísticas) y servicio multimedia
+    ui/         Pantallas en Compose, escenas SVG animadas, portadas, visualizador
+```
+
+Compilar en local (JDK 17 y Android SDK):
+
+```bash
+cd android && ./gradlew assembleDebug
+```
+
+El flujo `.github/workflows/android.yml` vuelve a exportar el catálogo, pasa las pruebas
+del sintetizador y publica el APK firmado en *Releases* cada vez que cambian `android/` o
+el catálogo de `public/`. La clave de firma (`android/app/ondas.keystore`) está en el repo a
+propósito: es una app de uso personal y así todas las versiones se pueden actualizar.
 
 ## Música libre: créditos
 

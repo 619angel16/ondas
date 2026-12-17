@@ -1,0 +1,64 @@
+name: App Android
+
+# Compila la app de Android (Kotlin + Jetpack Compose) y publica el APK en
+# GitHub Releases cada vez que cambia la app o el catálogo de la web.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - "public/engine.js"
+      - "public/tracks.js"
+      - "public/music.js"
+      - "public/quotes.js"
+      - "public/scenes.js"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Exportar el catálogo de la web a la app
+        run: node tools/export-catalog.mjs
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Pruebas del sintetizador y APK
+        run: ./gradlew testDebugUnitTest --tests app.ondas.SynthTest assembleRelease -PappVersionCode="$VERSION_CODE" --stacktrace
+
+      - name: Publicar en GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="android-v1.0.$VERSION_CODE"
+          APK="Ondas-$TAG.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$APK"
+          git log -1 --pretty=format:'%s%n%n%b' | grep -v -E '^(Co-Authored-By|Claude-Session):' > notes.md || true
+          gh release create "$TAG" "$APK" \
+            --title "Ondas para Android 1.0.$VERSION_CODE" \
+            --notes-file notes.md \
+            --target "$GITHUB_SHA" \
+            --latest
