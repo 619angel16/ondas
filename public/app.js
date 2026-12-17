@@ -56,6 +56,7 @@ function filteredTracks() {
   const list = tracksForMode(settings.mode);
   if (settings.filter === 'all') return list;
   if (settings.filter === 'fav') return list.filter((t) => isFav(t.id));
+  if (settings.filter === 'recordings') return list.filter((t) => t.type === 'file');
   return list.filter((t) => t.genre === settings.filter);
 }
 
@@ -105,7 +106,7 @@ function renderFileProgress() {
   const cur = p ? p.current : 0;
   if (!$('#segs .seg.file')) $('#segs').innerHTML = '<span class="seg file current" style="flex:1"><i></i></span>';
   $('#segs .seg.file i').style.width = `${dur ? Math.min(100, (cur / dur) * 100) : 0}%`;
-  $('#segLabel').textContent = `${mmss(cur)} / ${mmss(dur)}`;
+  $('#segLabel').textContent = t.loop ? `${mmss(cur)} · en bucle` : `${mmss(cur)} / ${mmss(dur)}`;
 }
 
 // Estructura de la pista: un segmento por sección, el actual con su progreso.
@@ -175,7 +176,7 @@ function renderList() {
           ${isFav(t.id) ? '<span class="track-fav" title="Favorita">♥</span>' : ''}
         </span>
         <span class="track-name">${t.name}</span>
-        <span class="track-meta">${t.type === 'file' ? `${t.composer} · ${mmss(t.duration)}` : `${GENRES[t.genre]} · ${t.mood}`}</span>
+        <span class="track-meta">${t.type === 'file' ? `${t.composer} · ${t.loop ? 'Bucle' : mmss(t.duration)}` : `${GENRES[t.genre]} · ${t.mood}`}</span>
       </button>
     </li>`).join('');
 }
@@ -242,7 +243,8 @@ setInterval(() => {
     if (timer.remaining <= 0) { onTimerEnd(); return; }
   }
   if (engine.isFile) renderFileProgress();
-  else if (settings.autoNext && timer.phase === 'work') {
+  // Las pistas que no terminan solas (sintetizadas o en bucle) cambian cada 10 minutos.
+  if ((!engine.isFile || activeTrack().loop) && settings.autoNext && timer.phase === 'work') {
     trackElapsed += dt;
     if (trackElapsed >= 10 * 60) stepTrack(1);
   }

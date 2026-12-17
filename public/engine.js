@@ -615,6 +615,8 @@ export class Engine {
 
   async playMedia() {
     if (this.media.src !== this.track.url) this.media.src = this.track.url;
+    // Las grabaciones de ambiente (lluvia) se repiten sin fin.
+    this.media.loop = !!this.track.loop;
     try {
       await this.media.play();
     } catch (err) {
@@ -727,7 +729,7 @@ export class Engine {
     if (track.type === 'file') {
       this.track = track;
       this.mode = track.mode;
-      this.genre = 'classical';
+      this.genre = track.genre || 'classical';
       this.applyMode();
       if (this.playing) {
         clearInterval(this.timer);

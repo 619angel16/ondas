@@ -25,7 +25,10 @@ cada sesión es distinta y no se acaba nunca.
   con más entran bajo, arpegios, percusión o más lluvia, el filtro se abre y cambia la
   armonía. La melodía es un motivo que se repite y muta poco a poco. En Sueño la energía
   va bajando hasta quedar un fondo muy suave.
-- **Clásica libre**: 59 grabaciones de dominio público o con licencia libre (CC0, CC BY,
+- **Grabaciones reales (99)**: además de la clásica, 32 pistas de ambiente (Stellardrone,
+  Scott Buckley, Kevin MacLeod…), lo-fi (Purrple Cat), piano y grabaciones de lluvia que
+  suenan en bucle, todas con licencia libre. El filtro «Grabaciones» muestra solo estas.
+- **Clásica libre**: 67 grabaciones de dominio público o con licencia libre (CC0, CC BY,
   CC BY-SA) de Wikimedia Commons, repartidas por modo: Variaciones Goldberg (Kimiko
   Ishizaka, CC0), nocturnos y preludios de Chopin, Satie, Debussy, Vivaldi, Mozart, Bach,
   Brahms, Dvořák… Pasan por la misma modulación de amplitud. Cada pista muestra su
@@ -89,8 +92,11 @@ publica solo con `npx wrangler deploy`. Toda la configuración está en `wrangle
 
 ## Música libre: créditos
 
-Las grabaciones se reproducen directamente desde `upload.wikimedia.org`. Licencias:
-26 en dominio público, 23 CC0, 4 CC BY 3.0 (Gymnopédies de Kevin MacLeod; *La catedral
+Las grabaciones se reproducen directamente desde `upload.wikimedia.org`. Entre ellas, la
+clásica original tiene: 26 en dominio público, 23 CC0, 4 CC BY 3.0 (Gymnopédies de Kevin MacLeod; *La catedral
 sumergida* de Ivan Ilic), 1 CC BY 1.0 (Robert Köbler, órgano), 3 CC BY-SA 3.0 (Michel
 Rondeau; La Pianista; Virtual Philharmonic Orchestra) y 2 CC BY-SA 4.0 (Patrizia Prati).
-La lista completa, con intérprete y enlace a cada archivo, está en `public/music.js`.
+Las ampliaciones posteriores (8 de clásica, CC0/dominio público, y 32 de ambiente, lo-fi,
+piano y lluvia, con CC BY 3.0/4.0, CC BY-SA 3.0/4.0, CC0, dominio público y Licencia Arte
+Libre) muestran su licencia y autor en la app. La lista completa, con autor e enlace a cada
+archivo, está en `public/music.js`.

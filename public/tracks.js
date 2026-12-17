@@ -57,7 +57,7 @@ export const TRACKS = [
 // Música libre (grabaciones): mismas pistas para la interfaz, con type 'file'.
 const hash = (str) => [...str].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7) % 9973 + 1;
 for (const m of MUSIC) {
-  TRACKS.push({ ...m, type: 'file', genre: 'classical', mood: m.composer, seed: hash(m.id) });
+  TRACKS.push({ ...m, type: 'file', genre: m.genre || 'classical', mood: m.composer, seed: hash(m.id) });
 }
 
 export const trackById = (id) => TRACKS.find((t) => t.id === id);
