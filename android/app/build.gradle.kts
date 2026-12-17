@@ -61,7 +61,12 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
         unitTests.isIncludeAndroidResources = true
-        unitTests.all { it.testLogging { events("started", "passed", "failed"); showStandardStreams = true } }
+        unitTests.all {
+            it.testLogging {
+                events("started", "passed", "failed"); showStandardStreams = true
+                exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+            }
+        }
     }
 }
 
@@ -98,6 +103,8 @@ tasks.withType<Test>().configureEach {
     // la misma configuración, y el Conductor (un singleton con ExoPlayer) quedaría atado a los hilos de la
     // prueba anterior, ya parados, con lo que la siguiente se colgaba.
     forkEvery = 1
+    // Robolectric pinta pantallas enteras con las escenas: 512 MB (lo de serie) no alcanza.
+    maxHeapSize = "3g"
     System.getenv("ROBOLECTRIC_DEPS_DIR")?.let { dir ->
         systemProperty("robolectric.offline", "true")
         systemProperty("robolectric.dependency.dir", dir)
