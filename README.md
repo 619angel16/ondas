@@ -47,15 +47,9 @@ functions/
 El sitio pide usuario y contraseña si existe el secreto `APP_PASSWORD` en el proyecto de
 Cloudflare Pages. El usuario puede ser cualquiera; solo se comprueba la contraseña.
 
-Cambiarla:
-
-```bash
-npx wrangler pages secret put APP_PASSWORD --project-name ondas
-npm run deploy
-```
-
-Para quitarla, borra el secreto en el panel de Cloudflare (Workers y Pages → ondas →
-Configuración → Variables y secretos) y vuelve a desplegar.
+Para cambiarla o quitarla: panel de Cloudflare → Workers & Pages → ondas → Settings →
+Variables and Secrets. Después, vuelve a desplegar (Deployments → ⋯ → Retry deployment)
+para que se aplique.
 
 ## Desarrollo local
 
@@ -68,12 +62,12 @@ Para probar la contraseña en local, crea un archivo `.dev.vars` con `APP_PASSWO
 
 ## Despliegue
 
-```bash
-npx wrangler login   # una vez
-npm run deploy
-```
+El repositorio está conectado a Cloudflare Pages (integración con Git): cada `push` a `main`
+se publica solo. Configuración del proyecto en Cloudflare:
 
-También hay un workflow de GitHub Actions (`.github/workflows/deploy.yml`) que despliega
-en cada push a `main` si añades los secretos `CLOUDFLARE_API_TOKEN` y
-`CLOUDFLARE_ACCOUNT_ID` en el repositorio (Settings → Secrets and variables → Actions).
-Sin esos secretos, el workflow se salta el despliegue.
+- **Framework preset:** None
+- **Build command:** vacío
+- **Build output directory:** `public`
+- **Secreto:** `APP_PASSWORD` (contraseña de acceso)
+
+Las ramas distintas de `main` generan una vista previa con su propia dirección.
