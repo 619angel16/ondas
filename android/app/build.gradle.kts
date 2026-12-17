@@ -61,7 +61,7 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
         unitTests.isIncludeAndroidResources = true
-        unitTests.all { it.testLogging { events("passed", "failed"); showStandardStreams = true } }
+        unitTests.all { it.testLogging { events("started", "passed", "failed"); showStandardStreams = true } }
     }
 }
 
@@ -94,6 +94,10 @@ dependencies {
 // Robolectric descarga su imagen de Android al ejecutar las pruebas de interfaz. Si la red no
 // lo permite, se puede bajar a mano y pasar la carpeta con ROBOLECTRIC_DEPS_DIR.
 tasks.withType<Test>().configureEach {
+    // Cada clase de pruebas en su propia JVM: Robolectric reutiliza el cargador de clases entre clases con
+    // la misma configuración, y el Conductor (un singleton con ExoPlayer) quedaría atado a los hilos de la
+    // prueba anterior, ya parados, con lo que la siguiente se colgaba.
+    forkEvery = 1
     System.getenv("ROBOLECTRIC_DEPS_DIR")?.let { dir ->
         systemProperty("robolectric.offline", "true")
         systemProperty("robolectric.dependency.dir", dir)

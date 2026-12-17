@@ -99,8 +99,39 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      # Robolectric necesita el Android de pruebas (~150 MB). Se descarga aparte, con reintentos
+      # y caché, porque Maven Central limita las descargas por IP y dentro de la prueba se queda colgado.
+      - name: Caché del Android de Robolectric
+        uses: actions/cache@v4
+        with:
+          path: ~/robolectric-deps
+          key: robolectric-android-all-14-10818077-i7
+      - name: Descargar el Android de Robolectric
+        working-directory: .
+        run: |
+          set -eu
+          f=android-all-instrumented-14-robolectric-10818077-i7.jar
+          d=~/robolectric-deps; mkdir -p "$d"
+          ok() { [ -f "$d/$f" ] && [ "$(stat -c %s "$d/$f")" -gt 10000000 ]; }
+          for i in 1 2 3 4 5 6; do
+            ok && break
+            for host in repo.maven.apache.org repo1.maven.org; do
+              curl -fsSL --retry 2 -o "$d/$f" \
+                "https://$host/maven2/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7/$f" && ok && break || rm -f "$d/$f"
+            done
+            ok || sleep $((i * 20))
+          done
+          ok || { echo "::error::No se pudo descargar $f"; exit 1; }
+          ls -la "$d"
       - name: Pruebas de interfaz
-        run: ./gradlew testDebugUnitTest --tests 'app.ondas.ui.*' --stacktrace
+        env:
+          ROBOLECTRIC_DEPS_DIR: /home/runner/robolectric-deps
+        run: |
+          ./gradlew testDebugUnitTest --tests 'app.ondas.ui.*' --stacktrace &
+          pid=$!
+          # Si en 8 minutos no ha terminado, se vuelca la pila de las pruebas para ver dónde se atascan.
+          ( sleep 480; for p in $(jps -l | awk '/GradleWorkerMain/{print $1}'); do jstack "$p"; done ) &
+          wait $pid
       - uses: actions/upload-artifact@v4
         if: always()
         with:
