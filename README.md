@@ -38,18 +38,18 @@ public/           Sitio estático (lo que se publica)
   app.js          Lógica de la interfaz, temporizador, estadísticas, visualizador
   engine.js       Motor de audio generativo
   sw.js           Service worker (modo sin conexión)
-functions/
-  _middleware.js  Contraseña de acceso (Cloudflare Pages Functions)
+src/
+  worker.js       Worker de Cloudflare: contraseña de acceso y archivos estáticos
+wrangler.toml     Configuración del Worker
 ```
 
 ## Privacidad: contraseña
 
-El sitio pide usuario y contraseña si existe el secreto `APP_PASSWORD` en el proyecto de
-Cloudflare Pages. El usuario puede ser cualquiera; solo se comprueba la contraseña.
+El sitio pide usuario y contraseña si el Worker tiene el secreto `APP_PASSWORD`. El usuario puede ser cualquiera; solo se comprueba la contraseña.
 
-Para cambiarla o quitarla: panel de Cloudflare → Workers & Pages → ondas → Settings →
-Variables and Secrets. Después, vuelve a desplegar (Deployments → ⋯ → Retry deployment)
-para que se aplique.
+Para crearla, cambiarla o quitarla: panel de Cloudflare → Workers & Pages → ondas →
+Settings → **Variables and Secrets** (no en *Build → Variables*, que solo existen durante
+la compilación). El cambio se aplica al momento.
 
 ## Desarrollo local
 
@@ -62,12 +62,5 @@ Para probar la contraseña en local, crea un archivo `.dev.vars` con `APP_PASSWO
 
 ## Despliegue
 
-El repositorio está conectado a Cloudflare Pages (integración con Git): cada `push` a `main`
-se publica solo. Configuración del proyecto en Cloudflare:
-
-- **Framework preset:** None
-- **Build command:** vacío
-- **Build output directory:** `public`
-- **Secreto:** `APP_PASSWORD` (contraseña de acceso)
-
-Las ramas distintas de `main` generan una vista previa con su propia dirección.
+El repositorio está conectado a Cloudflare (Workers Builds): cada `push` a `main` se
+publica solo con `npx wrangler deploy`. Toda la configuración está en `wrangler.toml`.

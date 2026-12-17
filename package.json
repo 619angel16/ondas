@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "description": "Música generativa para concentrarte, relajarte, meditar y dormir.",
   "scripts": {
-    "dev": "wrangler pages dev public",
-    "deploy": "wrangler pages deploy public --project-name ondas --branch main"
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
   },
   "devDependencies": {
     "wrangler": "^4"
