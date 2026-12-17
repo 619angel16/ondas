@@ -27,7 +27,7 @@ cada sesión es distinta y no se acaba nunca.
   va bajando hasta quedar un fondo muy suave.
 - **Sonando ahora** con portada, pista anterior/siguiente, favoritas y filtros por sonido.
   Opcionalmente cambia de pista cada 10 minutos.
-- **Modo Frases**: pantalla inmersiva con citas que rotan cada 40 s (autores clásicos y
+- **Modo Frases**: pantalla inmersiva con más de 80 frases que rotan cada 40 s (autores clásicos y
   pausas de respiración), adaptadas al modo. Mantiene la pantalla encendida y admite
   pantalla completa.
 - **Intensidad de modulación**: baja, media o alta (profundidad de la AM).
