@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Ondas · Música para concentrarte</title>
+  <meta name="description" content="Música generativa con modulación de amplitud para concentrarte, relajarte, meditar y dormir." />
+  <meta name="theme-color" content="#0d1020" />
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body data-mode="focus">
+  <div class="bg" aria-hidden="true"></div>
+
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><use href="#logo" /></svg>
+      <span>Ondas</span>
+    </div>
+    <button class="icon-btn" id="statsBtn" aria-label="Ver estadísticas">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <nav class="modes" role="radiogroup" aria-label="Modo">
+      <button role="radio" data-mode="focus" aria-checked="true">
+        <strong>Concentración</strong><small>Ondas beta · 14 Hz</small>
+      </button>
+      <button role="radio" data-mode="relax" aria-checked="false">
+        <strong>Relajación</strong><small>Ondas alfa · 10 Hz</small>
+      </button>
+      <button role="radio" data-mode="meditate" aria-checked="false">
+        <strong>Meditación</strong><small>Ondas theta · 6 Hz</small>
+      </button>
+      <button role="radio" data-mode="sleep" aria-checked="false">
+        <strong>Sueño</strong><small>Ondas delta · 3 Hz</small>
+      </button>
+    </nav>
+
+    <section class="stage">
+      <canvas id="viz" aria-hidden="true"></canvas>
+      <button id="play" class="play" aria-label="Reproducir">
+        <svg class="i-play" viewBox="0 0 24 24" width="44" height="44"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
+        <svg class="i-pause" viewBox="0 0 24 24" width="44" height="44"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>
+      </button>
+    </section>
+
+    <div class="status">
+      <div id="clock" class="clock">∞</div>
+      <div id="phase" class="phase">Pulsa play para empezar</div>
+    </div>
+
+    <section class="panel">
+      <div class="field">
+        <span class="label">Sonido</span>
+        <div class="chips" id="genres" role="radiogroup" aria-label="Sonido">
+          <button role="radio" data-genre="ambient" aria-checked="true">Ambiente</button>
+          <button role="radio" data-genre="piano" aria-checked="false">Piano</button>
+          <button role="radio" data-genre="electronic" aria-checked="false">Electrónica</button>
+          <button role="radio" data-genre="rain" aria-checked="false">Lluvia</button>
+          <button role="radio" data-genre="brown" aria-checked="false">Ruido marrón</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label">Intensidad de modulación</span>
+        <div class="segmented" id="intensity" role="radiogroup" aria-label="Intensidad de modulación">
+          <button role="radio" data-level="low" aria-checked="false">Baja</button>
+          <button role="radio" data-level="medium" aria-checked="true">Media</button>
+          <button role="radio" data-level="high" aria-checked="false">Alta</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label">Temporizador</span>
+        <div class="chips" id="timers" role="radiogroup" aria-label="Temporizador">
+          <button role="radio" data-timer="0" aria-checked="true">Sin límite</button>
+          <button role="radio" data-timer="pomodoro" aria-checked="false">Pomodoro 25/5</button>
+          <button role="radio" data-timer="30" aria-checked="false">30 min</button>
+          <button role="radio" data-timer="60" aria-checked="false">60 min</button>
+          <button role="radio" data-timer="90" aria-checked="false">90 min</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="volume">Volumen</label>
+        <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8" />
+      </div>
+
+      <p class="tip">🎧 Mejor con auriculares. Espacio: reproducir/pausar · 1–4: cambiar modo.</p>
+    </section>
+  </main>
+
+  <dialog id="stats">
+    <form method="dialog">
+      <h2>Tu progreso</h2>
+      <div class="stat-grid">
+        <div><span id="sToday">0</span><small>min hoy</small></div>
+        <div><span id="sWeek">0</span><small>min esta semana</small></div>
+        <div><span id="sStreak">0</span><small>días seguidos</small></div>
+      </div>
+      <h3>Por modo (total)</h3>
+      <ul id="sModes" class="bars"></ul>
+      <div class="dialog-actions">
+        <button type="button" id="resetStats" class="ghost">Borrar datos</button>
+        <button value="close">Cerrar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <svg width="0" height="0" style="position:absolute">
+    <symbol id="logo" viewBox="0 0 32 32">
+      <circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" stroke-width="2" opacity=".35"/>
+      <path d="M5 16c2.2-5 4.4-5 6.6 0s4.4 5 6.6 0 4.4-5 6.6 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+    </symbol>
+  </svg>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
