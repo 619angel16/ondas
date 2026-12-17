@@ -1,12 +1,17 @@
 // Service worker: guarda la app para que funcione sin conexión.
-const CACHE = 'ondas-v1';
+const CACHE = 'ondas-v2';
 const ASSETS = [
   '/', '/index.html', '/styles.css', '/app.js', '/engine.js', '/manifest.webmanifest',
   '/icons/icon.svg', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // Cada archivo por separado: si alguno falla (por ejemplo, sin contraseña), los demás se guardan igual.
+  e.waitUntil(
+    caches.open(CACHE)
+      .then((c) => Promise.all(ASSETS.map((u) => c.add(u).catch(() => {}))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (e) => {
@@ -20,6 +25,13 @@ self.addEventListener('activate', (e) => {
 // Red primero (para recibir actualizaciones) y caché si no hay conexión.
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  // Con conexión, las páginas las pide el navegador directamente, para que pueda
+  // mostrar la ventana de contraseña. Sin conexión, se abre la copia guardada.
+  if (e.request.mode === 'navigate') {
+    if (self.navigator.onLine) return;
+    e.respondWith(caches.match('/').then((r) => r || fetch(e.request)));
+    return;
+  }
   e.respondWith(
     fetch(e.request)
       .then((res) => {

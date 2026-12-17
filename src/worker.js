@@ -32,7 +32,10 @@ function isAuthorized(request, password) {
 
 export default {
   async fetch(request, env) {
-    if (env.APP_PASSWORD && !isAuthorized(request, env.APP_PASSWORD)) {
+    // /sw.js queda libre para que el navegador siempre pueda actualizar el service
+    // worker (no contiene datos privados).
+    const { pathname } = new URL(request.url);
+    if (env.APP_PASSWORD && pathname !== '/sw.js' && !isAuthorized(request, env.APP_PASSWORD)) {
       return new Response('Acceso restringido', {
         status: 401,
         headers: {
@@ -47,7 +50,7 @@ export default {
     const assetResponse = await env.ASSETS.fetch(request);
     const response = new Response(assetResponse.body, assetResponse);
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) response.headers.set(k, v);
-    if (new URL(request.url).pathname === '/sw.js') response.headers.set('Cache-Control', 'no-cache');
+    if (pathname === '/sw.js') response.headers.set('Cache-Control', 'no-cache');
     return response;
   },
 };
