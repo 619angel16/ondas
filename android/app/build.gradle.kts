@@ -2,11 +2,13 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.paparazzi)
 }
 
 // En GitHub Actions se pasa el número de ejecución como versión.
 val appVersionCode = (findProperty("appVersionCode") as String?)?.toInt() ?: 1
+// Token de solo lectura para buscar actualizaciones en GitHub Releases (repositorio privado).
+val updateToken = System.getenv("UPDATE_TOKEN") ?: ""
+val updateRepo = System.getenv("UPDATE_REPO") ?: "619angel16/ondas"
 
 android {
     namespace = "app.ondas"
@@ -18,6 +20,9 @@ android {
         targetSdk = 35
         versionCode = appVersionCode
         versionName = "1.0.$appVersionCode"
+
+        buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
+        buildConfigField("String", "UPDATE_TOKEN", "\"$updateToken\"")
     }
 
     // App de uso personal: una clave fija en el repo (privado) para que cada
@@ -51,9 +56,11 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     testOptions {
         unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true
         unitTests.all { it.testLogging { events("passed", "failed"); showStandardStreams = true } }
     }
 }
@@ -75,5 +82,20 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation("org.json:json:20240303")
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.ui.test.junit4)
+    debugImplementation(libs.androidx.ui.test.manifest)
     debugImplementation(libs.androidx.ui.tooling)
+}
+
+// Robolectric descarga su imagen de Android al ejecutar las pruebas de interfaz. Si la red no
+// lo permite, se puede bajar a mano y pasar la carpeta con ROBOLECTRIC_DEPS_DIR.
+tasks.withType<Test>().configureEach {
+    System.getenv("ROBOLECTRIC_DEPS_DIR")?.let { dir ->
+        systemProperty("robolectric.offline", "true")
+        systemProperty("robolectric.dependency.dir", dir)
+    }
 }

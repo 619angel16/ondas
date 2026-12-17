@@ -52,6 +52,25 @@ fun StatsSheet(c: Conductor, onDismiss: () -> Unit) {
     val stats = c.stats
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Bg) {
+        StatsContent(c, version, onReset = { confirm = true }, onDismiss = onDismiss)
+    }
+
+    if (confirm) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { Text("¿Borrar todo el historial de escucha?") },
+            confirmButton = { TextButton({ stats.reset(); confirm = false; version++ }) { Text("Borrar") } },
+            dismissButton = { TextButton({ confirm = false }) { Text("Cancelar") } },
+            containerColor = Bg,
+        )
+    }
+}
+
+@UnstableApi
+@Composable
+fun StatsContent(c: Conductor, version: Int, onReset: () -> Unit, onDismiss: () -> Unit) {
+    val accent = LocalAccent.current
+    val stats = c.stats
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).navigationBarsPadding()) {
             if (version < 0) return@Column // se vuelve a leer tras borrar
             Text("Tu progreso", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
@@ -71,12 +90,15 @@ fun StatsSheet(c: Conductor, onDismiss: () -> Unit) {
             val max = maxOf(1.0, totals.values.maxOrNull() ?: 1.0)
             c.catalog.modeOrder.forEach { m ->
                 val v = totals[m] ?: 0.0
-                Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(c.catalog.mode(m).name, fontSize = 14.sp, modifier = Modifier.width(118.dp))
-                    Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(CardBg)) {
+                Column(Modifier.padding(vertical = 6.dp)) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(c.catalog.mode(m).name, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        Text(minLabel(v), fontSize = 13.sp, color = Muted)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(CardBg)) {
                         Box(Modifier.fillMaxWidth((v / max).toFloat()).height(8.dp).background(accent.main))
                     }
-                    Text(minLabel(v), fontSize = 13.sp, color = Muted, modifier = Modifier.width(70.dp).padding(start = 10.dp))
                 }
             }
 
@@ -93,27 +115,16 @@ fun StatsSheet(c: Conductor, onDismiss: () -> Unit) {
                 Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                     Cover(t, 38.dp, corner = 8.dp)
                     Spacer(Modifier.width(12.dp))
-                    Text(t.name, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                    Text(t.name, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(end = 10.dp))
                     Text(minLabel(s), fontSize = 13.sp, color = Muted)
                 }
             }
 
             Row(Modifier.fillMaxWidth().padding(vertical = 18.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { confirm = true }) { Text("Borrar datos", color = Muted) }
+                TextButton(onClick = onReset) { Text("Borrar datos", color = Muted) }
                 TextButton(onClick = onDismiss) { Text("Cerrar", color = accent.main) }
             }
         }
-    }
-
-    if (confirm) {
-        AlertDialog(
-            onDismissRequest = { confirm = false },
-            title = { Text("¿Borrar todo el historial de escucha?") },
-            confirmButton = { TextButton({ stats.reset(); confirm = false; version++ }) { Text("Borrar") } },
-            dismissButton = { TextButton({ confirm = false }) { Text("Cancelar") } },
-            containerColor = Bg,
-        )
-    }
 }
 
 @Composable
@@ -122,7 +133,7 @@ private fun StatBox(value: String, label: String, modifier: Modifier) {
         modifier.clip(RoundedCornerShape(14.dp)).background(CardBg).padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(value, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
-        Text(label, fontSize = 12.sp, color = Muted)
+        FitText(value, 26.sp, fontWeight = FontWeight.SemiBold)
+        Text(label, fontSize = 12.sp, color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 6.dp))
     }
 }

@@ -18,9 +18,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -140,4 +143,47 @@ fun clockFmt(secIn: Double): String {
     val m = (sec % 3600) / 60
     val s = sec % 60
     return (if (h > 0) "$h:" else "") + m.toString().padStart(if (h > 0) 2 else 1, '0') + ":" + s.toString().padStart(2, '0')
+}
+
+/**
+ * Texto de una línea que reduce su tamaño hasta caber entero (en lugar de cortarse),
+ * útil con pantallas estrechas o con la letra del sistema más grande. El tamaño se
+ * calcula midiendo el texto antes de dibujarlo, así no hay parpadeos.
+ */
+@Composable
+fun FitText(
+    text: String,
+    fontSize: androidx.compose.ui.unit.TextUnit,
+    modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified,
+    fontWeight: FontWeight? = null,
+    minScale: Float = 0.55f,
+    letterSpacing: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
+) {
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val base = androidx.compose.material3.LocalTextStyle.current.merge(
+            androidx.compose.ui.text.TextStyle(fontSize = fontSize, fontWeight = fontWeight, letterSpacing = letterSpacing)
+        )
+        val maxW = constraints.maxWidth
+        val scale = androidx.compose.runtime.remember(text, maxW, base) {
+            var sc = 1f
+            if (maxW != androidx.compose.ui.unit.Constraints.Infinity) {
+                while (sc > minScale &&
+                    measurer.measure(text, base.copy(fontSize = fontSize * sc), maxLines = 1, softWrap = false).size.width > maxW
+                ) sc -= 0.04f
+            }
+            sc.coerceAtLeast(minScale)
+        }
+        Text(
+            text,
+            fontSize = fontSize * scale,
+            color = color,
+            fontWeight = fontWeight,
+            letterSpacing = letterSpacing,
+            maxLines = 1,
+            softWrap = false,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+    }
 }

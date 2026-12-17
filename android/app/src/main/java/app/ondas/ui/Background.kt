@@ -10,11 +10,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import android.util.Log
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -26,7 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
-private val sceneCache = ConcurrentHashMap<String, SvgScene>()
+internal val sceneCache = ConcurrentHashMap<String, SvgScene>()
 
 /**
  * Fondo de la app: la escena animada (o el degradado del modo) con un velo
@@ -43,7 +46,7 @@ fun SceneBackground(scene: String, immersive: Boolean, modifier: Modifier = Modi
         } else if (immersive) {
             Brush.verticalGradient(listOf(Color(0x14080A16), Color(0x66080A16)))
         } else {
-            Brush.verticalGradient(listOf(Color(0x6B080A16), Color(0x9E080A16)))
+            Brush.verticalGradient(listOf(Color(0x4D080A16), Color(0x8C080A16)))
         }
         Box(Modifier.fillMaxSize().background(veil))
     }
@@ -52,12 +55,21 @@ fun SceneBackground(scene: String, immersive: Boolean, modifier: Modifier = Modi
 @Composable
 private fun AnimatedScene(name: String) {
     val context = LocalContext.current
+    var failed by remember(name) { mutableStateOf(false) }
     val scene by produceState<SvgScene?>(sceneCache[name], name) {
-        value = sceneCache[name] ?: withContext(Dispatchers.Default) {
-            val svg = context.assets.open("scenes/$name.svg").bufferedReader().use { it.readText() }
-            SvgScene.parse(svg).also { sceneCache[name] = it }
+        value = sceneCache[name] ?: try {
+            withContext(Dispatchers.Default) {
+                val svg = context.assets.open("scenes/$name.svg").bufferedReader().use { it.readText() }
+                SvgScene.parse(svg).also { sceneCache[name] = it }
+            }
+        } catch (e: Exception) {
+            Log.e("Waves", "No se pudo cargar la escena $name", e)
+            failed = true
+            null
         }
     }
+    // Si una escena fallara, al menos se ve el degradado del modo.
+    if (failed) { GradientBackdrop(); return }
     var time by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(name) {
         val start = withFrameNanos { it }
@@ -73,7 +85,7 @@ private fun AnimatedScene(name: String) {
         }
     }
     val s = scene ?: return
-    Canvas(Modifier.fillMaxSize()) {
+    Canvas(Modifier.fillMaxSize().testTag("scene-$name")) {
         val t = time
         drawIntoCanvas { s.draw(it.nativeCanvas, size.width, size.height, t) }
     }

@@ -39,18 +39,22 @@ import app.ondas.ui.OndasTheme
 import app.ondas.ui.QuoteScreen
 import app.ondas.ui.SceneBackground
 import app.ondas.ui.StatsSheet
+import app.ondas.update.UpdateBanner
+import app.ondas.update.UpdateManager
 import com.google.common.util.concurrent.ListenableFuture
 
 @UnstableApi
 class MainActivity : ComponentActivity() {
     private var controller: ListenableFuture<MediaController>? = null
+    private lateinit var updates: UpdateManager
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val conductor = Conductor.get(this)
-        setContent { OndasRoot(conductor, ::requestNotifications) }
+        updates = UpdateManager(applicationContext)
+        setContent { OndasRoot(conductor, updates, ::requestNotifications) }
     }
 
     override fun onStart() {
@@ -58,6 +62,7 @@ class MainActivity : ComponentActivity() {
         // Conectarse a la sesión crea el servicio, que mantiene la música en segundo plano.
         val token = SessionToken(this, ComponentName(this, PlaybackService::class.java))
         controller = MediaController.Builder(this, token).buildAsync()
+        updates.checkOnLaunch()
     }
 
     override fun onStop() {
@@ -76,7 +81,7 @@ class MainActivity : ComponentActivity() {
 
 @UnstableApi
 @Composable
-private fun OndasRoot(c: Conductor, requestNotifications: () -> Unit) {
+internal fun OndasRoot(c: Conductor, updates: UpdateManager, requestNotifications: () -> Unit) {
     val settings by c.settings.collectAsStateWithLifecycle()
     val status by c.status.collectAsStateWithLifecycle()
     var immersive by rememberSaveable { mutableStateOf(false) }
@@ -97,6 +102,9 @@ private fun OndasRoot(c: Conductor, requestNotifications: () -> Unit) {
                     },
                     onOpenStats = { c.stats.save(); showStats = true },
                     onTimerChosen = requestNotifications,
+                    versionName = updates.currentVersion,
+                    onCheckUpdates = { updates.check() },
+                    banner = { UpdateBanner(updates) },
                 )
             }
             AnimatedVisibility(immersive, enter = fadeIn(tween(500)), exit = fadeOut(tween(300))) {

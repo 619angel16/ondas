@@ -27,6 +27,12 @@ import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material.icons.rounded.Landscape
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,6 +73,7 @@ fun QuoteScreen(c: Conductor, settings: Settings, status: Status, onClose: () ->
     var list by remember(mode) { mutableStateOf(c.catalog.quotesForMode(mode).shuffled()) }
     var index by remember(mode) { mutableIntStateOf(0) }
     var tick by remember { mutableIntStateOf(0) } // reinicia la cuenta atrás
+    var showScenes by remember { mutableStateOf(false) }
     val bar = remember { Animatable(0f) }
 
     fun show(dir: Int) {
@@ -85,10 +92,14 @@ fun QuoteScreen(c: Conductor, settings: Settings, status: Status, onClose: () ->
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
+                FitText(
                     (if (status.phase == "rest") "Descanso" else c.catalog.mode(mode).name).uppercase(),
-                    fontSize = 12.sp, letterSpacing = 1.4.sp, color = accent.main, modifier = Modifier.weight(1f),
+                    12.sp, letterSpacing = 1.4.sp, color = accent.main, modifier = Modifier.weight(1f),
                 )
+                IconSquare(Icons.Rounded.Landscape, "Cambiar el fondo", true, tint = if (showScenes) accent.main else Fg) {
+                    showScenes = !showScenes
+                }
+                Spacer(Modifier.width(8.dp))
                 PillButton("Frases", Icons.Rounded.FormatQuote, true, active = settings.showQuotes) {
                     c.setShowQuotes(!settings.showQuotes)
                     list = c.catalog.quotesForMode(mode).shuffled(); index = 0; tick++
@@ -97,8 +108,19 @@ fun QuoteScreen(c: Conductor, settings: Settings, status: Status, onClose: () ->
                 IconSquare(Icons.Rounded.Close, "Salir", true, onClick = onClose)
             }
 
+            AnimatedVisibility(showScenes) {
+                LazyRow(
+                    Modifier.fillMaxWidth().padding(top = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(c.catalog.sceneOrder) { k ->
+                        Chip(c.catalog.scenes[k] ?: k, settings.scene == k, true) { c.setScene(k) }
+                    }
+                }
+            }
+
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                if (settings.showQuotes && list.isNotEmpty()) {
+                if (settings.showQuotes && list.isNotEmpty()) Box(Modifier.verticalScroll(rememberScrollState())) {
                     AnimatedContent(
                         targetState = list[index % list.size],
                         transitionSpec = { fadeIn(tween(700)) togetherWith fadeOut(tween(450)) },
@@ -110,6 +132,7 @@ fun QuoteScreen(c: Conductor, settings: Settings, status: Status, onClose: () ->
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     "${clockText(status)} · ${t.name}", fontSize = 14.sp, color = Fg.copy(alpha = 0.85f),
+                    textAlign = TextAlign.Center,
                     style = TextStyle(shadow = Shadow(Color(0x99000000), blurRadius = 12f)),
                 )
                 Spacer(Modifier.height(14.dp))
@@ -133,19 +156,25 @@ fun QuoteScreen(c: Conductor, settings: Settings, status: Status, onClose: () ->
 }
 
 @Composable
-private fun QuoteBody(q: Quote) {
+internal fun QuoteBody(q: Quote) {
     val shadow = Shadow(Color(0x8C000000), blurRadius = 24f)
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(max = 680.dp).padding(horizontal = 8.dp)) {
+    // Las frases largas se escriben algo más pequeñas para que quepan enteras.
+    val size = when {
+        q.text.length > 95 -> 22
+        q.text.length > 60 -> 24
+        else -> 27
+    }
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(max = 680.dp).padding(horizontal = 8.dp, vertical = 12.dp)) {
         Text(
             "“${q.text}”",
             style = TextStyle(
-                fontFamily = FontFamily.Serif, fontSize = 27.sp, lineHeight = 38.sp,
+                fontFamily = FontFamily.Serif, fontSize = size.sp, lineHeight = (size * 1.38f).sp,
                 fontStyle = FontStyle.Normal, textAlign = TextAlign.Center, color = Fg, shadow = shadow,
             ),
         )
         if (q.author != "Ondas") {
             Spacer(Modifier.height(16.dp))
-            Text("— ${q.author}", fontSize = 15.sp, color = Fg.copy(alpha = 0.8f), style = TextStyle(shadow = shadow))
+            Text("— ${q.author}", fontSize = 15.sp, color = Fg.copy(alpha = 0.8f), textAlign = TextAlign.Center, style = TextStyle(shadow = shadow))
         }
     }
 }

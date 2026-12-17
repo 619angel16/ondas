@@ -72,7 +72,7 @@ public/           Sitio estático (lo que se publica)
 src/
   worker.js       Worker de Cloudflare: contraseña de acceso y archivos estáticos
 wrangler.toml     Configuración del Worker
-android/          App nativa para Android (Kotlin + Jetpack Compose)
+android/          App nativa para Android, Waves (Kotlin + Jetpack Compose)
 ```
 
 ## Privacidad: contraseña
@@ -97,14 +97,18 @@ Para probar la contraseña en local, crea un archivo `.dev.vars` con `APP_PASSWO
 El repositorio está conectado a Cloudflare (Workers Builds): cada `push` a `main` se
 publica solo con `npx wrangler deploy`. Toda la configuración está en `wrangler.toml`.
 
-## App para Android
+## App para Android: Waves
 
-En `android/` está Ondas como app nativa, hecha con **Kotlin y Jetpack Compose**. Comparte
+En `android/` está la app nativa, **Waves**, hecha con **Kotlin y Jetpack Compose**. Comparte
 con la web el catálogo (modos, 135 pistas, 82 frases) y las escenas.
 
-- **Instalar**: en GitHub → *Releases*, descarga el último `Ondas-android-v1.0.N.apk` desde
+- **Instalar**: en GitHub → *Releases*, descarga el último `Waves-android-v1.0.N.apk` desde
   el móvil y ábrelo (la primera vez Android pide permitir instalar apps de esa fuente).
-  Cada versión nueva se instala encima de la anterior sin perder ajustes ni estadísticas.
+  Cada versión nueva se instala encima de la anterior sin perder ajustes ni estadísticas
+  (por dentro conserva el identificador `app.ondas`, así actualiza la versión ya instalada).
+- **Actualizaciones automáticas**: al abrir la app comprueba si hay versión nueva en
+  *Releases*; si la hay, aparece un aviso arriba con *Actualizar* → *Instalar*. También en
+  Ajustes → *Buscar actualizaciones*. Necesita el secreto `UPDATE_TOKEN` (ver abajo).
 - **Sonido**: el motor generativo está portado a Kotlin y sintetiza el audio muestra a muestra
   (pads, piano, campanas, bajo, percusión, lluvia, ruido marrón, reverberación y
   compresor). Las pistas generadas y las grabaciones de Wikimedia Commons pasan por el
@@ -114,8 +118,26 @@ con la web el catálogo (modos, 135 pistas, 82 frases) y las escenas.
   notificación, la pantalla de bloqueo y los auriculares; se pausa al desconectarlos.
 - **Todo lo de la web**: modos, biblioteca con portadas y filtros, favoritas, estructura de
   la pista, temporizador y Pomodoro con campana y aviso, cambio de pista cada 10 minutos,
-  escenas animadas (las mismas, dibujadas con Canvas), vista inmersiva con frases (pantalla
-  siempre encendida) y estadísticas.
+  escenas animadas (las mismas, dibujadas con Canvas; el fondo se cambia en Ajustes o con el
+  botón de paisaje en la vista a pantalla completa), frases y estadísticas.
+
+### Actualizaciones automáticas: configuración (una sola vez)
+
+El repositorio es privado, así que la app necesita un token de **solo lectura** para ver las
+versiones publicadas:
+
+1. GitHub → *Settings* → *Developer settings* → *Personal access tokens* → *Fine-grained tokens*
+   → *Generate new token*.
+2. *Repository access*: **Only select repositories** → `ondas`. *Permissions* → *Repository
+   permissions* → **Contents: Read-only**. Elige la caducidad (por ejemplo, un año).
+3. En este repositorio: *Settings* → *Secrets and variables* → *Actions* → *New repository
+   secret*, con nombre `UPDATE_TOKEN` y el token como valor.
+4. *Actions* → *App Android* → *Run workflow* (o cualquier push que toque `android/`).
+
+Sin el secreto el APK se publica igual, pero la app dirá que las actualizaciones no están
+configuradas. Avisos: el token va dentro del APK (quien tuviera el APK podría leer el código
+del repositorio, solo leer), así que no lo compartas; y cuando caduque, crea otro, actualiza
+el secreto e instala a mano la siguiente versión una vez.
 
 Estructura:
 
@@ -125,6 +147,7 @@ android/
   app/src/main/java/app/ondas/
     audio/      Sintetizador (Synth, Dsp), fuente WAV para ExoPlayer, AM, campana
     playback/   Conductor (lista, temporizador, estadísticas) y servicio multimedia
+    update/     Búsqueda, descarga e instalación de versiones nuevas
     ui/         Pantallas en Compose, escenas SVG animadas, portadas, visualizador
 ```
 
@@ -136,8 +159,10 @@ cd android && ./gradlew assembleDebug
 
 El flujo `.github/workflows/android.yml` vuelve a exportar el catálogo, pasa las pruebas
 del sintetizador y publica el APK firmado en *Releases* cada vez que cambian `android/` o
-el catálogo de `public/`. La clave de firma (`android/app/ondas.keystore`) está en el repo a
-propósito: es una app de uso personal y así todas las versiones se pueden actualizar.
+el catálogo de `public/`. En paralelo pasa pruebas de interfaz con Robolectric (cambiar el
+fondo, textos con letra grande) y guarda capturas como artefacto. La clave de firma
+(`android/app/ondas.keystore`) está en el repo a propósito: es una app de uso personal y así
+todas las versiones se pueden actualizar.
 
 ## Música libre: créditos
 

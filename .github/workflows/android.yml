@@ -1,7 +1,8 @@
 name: App Android
 
-# Compila la app de Android (Kotlin + Jetpack Compose) y publica el APK en
-# GitHub Releases cada vez que cambia la app o el catálogo de la web.
+# Compila la app de Android (Waves: Kotlin + Jetpack Compose) y publica el APK en
+# GitHub Releases cada vez que cambia la app o el catálogo de la web. La app instalada
+# detecta la versión nueva, la descarga y ofrece instalarla.
 on:
   push:
     branches: [main]
@@ -33,6 +34,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Comprobar el token de actualizaciones
+        env:
+          UPDATE_TOKEN: ${{ secrets.UPDATE_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$UPDATE_TOKEN" ]; then
+            echo "::warning::Falta el secreto UPDATE_TOKEN: el APK se publica, pero no podrá buscar actualizaciones solo (ver README, «Actualizaciones automáticas»)."
+            exit 0
+          fi
+          code=$(curl -sS -o /dev/null -w "%{http_code}" -H "Authorization: Bearer $UPDATE_TOKEN" \
+            -H "X-GitHub-Api-Version: 2022-11-28" "https://api.github.com/repos/$REPO/releases?per_page=1")
+          if [ "$code" != "200" ]; then
+            echo "::error::UPDATE_TOKEN no puede leer las versiones de $REPO (HTTP $code). Necesita acceso a este repositorio con Contents: Read-only."
+            exit 1
+          fi
+          echo "Token correcto"
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -47,6 +65,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Pruebas del sintetizador y APK
+        env:
+          UPDATE_TOKEN: ${{ secrets.UPDATE_TOKEN }}
+          UPDATE_REPO: ${{ github.repository }}
         run: ./gradlew testDebugUnitTest --tests app.ondas.SynthTest assembleRelease -PappVersionCode="$VERSION_CODE" --stacktrace
 
       - name: Publicar en GitHub Releases
@@ -54,11 +75,35 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="android-v1.0.$VERSION_CODE"
-          APK="Ondas-$TAG.apk"
+          APK="Waves-$TAG.apk"
           cp app/build/outputs/apk/release/app-release.apk "$APK"
           git log -1 --pretty=format:'%s%n%n%b' | grep -v -E '^(Co-Authored-By|Claude-Session):' > notes.md || true
           gh release create "$TAG" "$APK" \
-            --title "Ondas para Android 1.0.$VERSION_CODE" \
+            --title "Waves para Android 1.0.$VERSION_CODE" \
             --notes-file notes.md \
             --target "$GITHUB_SHA" \
             --latest
+
+  # Pruebas de interfaz con Robolectric: cambian el fondo como lo haría una persona
+  # y guardan capturas (también con letra grande) como artefacto de la ejecución.
+  ui:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Pruebas de interfaz
+        run: ./gradlew testDebugUnitTest --tests 'app.ondas.ui.*' --stacktrace
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas
+          path: |
+            android/app/build/shots/
+            android/app/build/reports/tests/

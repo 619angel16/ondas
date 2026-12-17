@@ -47,7 +47,12 @@ fun OndasTheme(mode: String, content: @Composable () -> Unit) {
         onSurface = Fg,
         onPrimary = Bg,
     )
-    CompositionLocalProvider(LocalAccent provides Accent(main, second)) {
-        MaterialTheme(colorScheme = scheme, content = content)
+    MaterialTheme(colorScheme = scheme) {
+        // Sin una Surface, Compose pinta el texto en negro por defecto: aquí el color base es claro.
+        CompositionLocalProvider(
+            LocalAccent provides Accent(main, second),
+            androidx.compose.material3.LocalContentColor provides Fg,
+            content = content,
+        )
     }
 }

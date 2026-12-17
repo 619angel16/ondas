@@ -79,7 +79,7 @@ import app.ondas.playback.Progress
 import app.ondas.playback.Status
 import kotlinx.coroutines.delay
 
-private val WAVE_NAMES = mapOf("focus" to "beta", "relax" to "alfa", "meditate" to "theta", "sleep" to "delta")
+private val WAVE_NAMES = mapOf("focus" to "Beta", "relax" to "Alfa", "meditate" to "Theta", "sleep" to "Delta")
 
 @UnstableApi
 @Composable
@@ -92,6 +92,9 @@ fun MainScreen(
     onOpenStats: () -> Unit,
     onTimerChosen: () -> Unit,
     listState: LazyListState = rememberLazyListState(),
+    versionName: String = "",
+    onCheckUpdates: () -> Unit = {},
+    banner: @Composable () -> Unit = {},
 ) {
     val active = c.activeTrack()
     val filtered = c.filteredTracks(settings)
@@ -114,11 +117,12 @@ fun MainScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             item { Header(onScene, onOpenImmersive, onOpenStats) }
+            item { Box(Modifier.widthIn(max = 860.dp)) { banner() } }
             item { Modes(c, settings.mode, onScene) }
             item { Stage(status.playing) { c.togglePlay() } }
             item { ClockBlock(c, settings, status) }
             item { NowPlaying(c, active, status, settings, progress, onScene) }
-            item { SettingsPanel(c, settings, onScene, onTimerChosen) }
+            item { SettingsPanel(c, settings, onScene, onTimerChosen, versionName, onCheckUpdates) }
             item {
                 Section {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
@@ -171,8 +175,12 @@ private fun Section(content: @Composable () -> Unit) {
 @Composable
 private fun Header(onScene: Boolean, onOpenImmersive: (Boolean) -> Unit, onOpenStats: () -> Unit) {
     val accent = LocalAccent.current
+    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    BoxWithConstraints(Modifier.fillMaxWidth().widthIn(max = 860.dp)) {
+    // En pantallas estrechas (o con letra grande) los botones se quedan solo con el icono.
+    val compact = maxWidth < 380.dp * fontScale.coerceAtLeast(1f)
     Row(
-        Modifier.fillMaxWidth().widthIn(max = 860.dp).padding(horizontal = 20.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Canvas(Modifier.size(30.dp)) {
@@ -187,12 +195,19 @@ private fun Header(onScene: Boolean, onOpenImmersive: (Boolean) -> Unit, onOpenS
             drawPath(p, accent.main, style = Stroke(2.4f * s, cap = StrokeCap.Round))
         }
         Spacer(Modifier.width(10.dp))
-        Text("Ondas", fontSize = 21.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        PillButton("Escena", Icons.Rounded.Landscape, onScene) { onOpenImmersive(false) }
-        Spacer(Modifier.width(8.dp))
-        PillButton("Frases", Icons.Rounded.FormatQuote, onScene) { onOpenImmersive(true) }
+        FitText("Waves", 21.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        if (compact) {
+            IconSquare(Icons.Rounded.Landscape, "Ver la escena", onScene) { onOpenImmersive(false) }
+            Spacer(Modifier.width(8.dp))
+            IconSquare(Icons.Rounded.FormatQuote, "Modo frases", onScene) { onOpenImmersive(true) }
+        } else {
+            PillButton("Escena", Icons.Rounded.Landscape, onScene) { onOpenImmersive(false) }
+            Spacer(Modifier.width(8.dp))
+            PillButton("Frases", Icons.Rounded.FormatQuote, onScene) { onOpenImmersive(true) }
+        }
         Spacer(Modifier.width(8.dp))
         IconSquare(Icons.Rounded.BarChart, "Ver estadísticas", onScene, onClick = onOpenStats)
+    }
     }
 }
 
@@ -217,8 +232,8 @@ private fun Modes(c: Conductor, mode: String, onScene: Boolean) {
                             .clickable(role = Role.RadioButton) { c.selectMode(k) }
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                     ) {
-                        Text(m.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Ondas ${WAVE_NAMES[k]} · ${m.amRate.toInt()} Hz", fontSize = 12.sp, color = Muted)
+                        FitText(m.name, 15.sp, fontWeight = FontWeight.SemiBold)
+                        FitText("${WAVE_NAMES[k]} · ${m.amRate.toInt()} Hz", 12.sp, color = Muted)
                     }
                 }
             }
@@ -274,14 +289,14 @@ private fun NowPlaying(c: Conductor, t: Track, status: Status, settings: Setting
             Cover(t, 84.dp)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text("SONANDO AHORA", fontSize = 11.sp, color = accent.main, letterSpacing = 1.2.sp, fontWeight = FontWeight.SemiBold)
-                Text(t.name, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                FitText("SONANDO AHORA", 11.sp, color = accent.main, letterSpacing = 1.2.sp, fontWeight = FontWeight.SemiBold)
+                Text(t.name, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 21.sp)
                 val rest = if (status.phase == "rest") "Descanso · " else ""
                 val meta = if (t.isFile) {
                     val perf = if (t.performer.isNotBlank() && t.performer != "—") " · ${t.performer}" else ""
                     "$rest${t.composer}$perf"
                 } else "$rest${c.catalog.genres[t.genre]} · ${t.mood} · ${c.catalog.mode(t.mode).name}"
-                Text(meta, fontSize = 13.sp, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(meta, fontSize = 13.sp, color = Muted)
                 if (t.isFile) {
                     Text(
                         "${t.license} · Ver en Wikimedia Commons",
@@ -344,7 +359,7 @@ private fun ArrangementBar(c: Conductor, t: Track, progress: Progress?, playing:
             if (t.loop) "${mmss(p?.positionSec ?: 0.0)} · en bucle"
             else "${mmss(p?.positionSec ?: 0.0)} / ${mmss(p?.durationSec ?: t.duration.toDouble())}"
         }
-        Text(label, fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 6.dp), maxLines = 1)
+        Text(label, fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 6.dp))
     }
 }
 
@@ -380,12 +395,12 @@ private fun TrackTile(c: Conductor, t: Track, current: Boolean, playing: Boolean
             if (fav) Text("♥", color = Color(0xFFFF6B8B), fontSize = 15.sp, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp))
         }
         Text(
-            t.name, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            t.name, fontSize = 14.sp, fontWeight = FontWeight.Medium, lineHeight = 18.sp,
             modifier = Modifier.padding(top = 6.dp), color = if (current) accent.main else Fg,
         )
         val meta = if (t.isFile) "${t.composer} · ${if (t.loop) "Bucle" else mmss(t.duration.toDouble())}"
             else "${c.catalog.genres[t.genre]} · ${t.mood}"
-        Text(meta, fontSize = 12.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(meta, fontSize = 12.sp, color = Muted, lineHeight = 15.sp)
     }
 }
 
@@ -409,7 +424,7 @@ private fun EqIcon(color: Color) {
 @OptIn(ExperimentalLayoutApi::class)
 @UnstableApi
 @Composable
-private fun SettingsPanel(c: Conductor, s: Settings, onScene: Boolean, onTimerChosen: () -> Unit) {
+private fun SettingsPanel(c: Conductor, s: Settings, onScene: Boolean, onTimerChosen: () -> Unit, versionName: String, onCheckUpdates: () -> Unit) {
     val accent = LocalAccent.current
     val shape = RoundedCornerShape(18.dp)
     Column(
@@ -470,6 +485,12 @@ private fun SettingsPanel(c: Conductor, s: Settings, onScene: Boolean, onTimerCh
             "🎧 Mejor con auriculares. La música sigue sonando con la pantalla apagada y se controla desde la notificación.",
             fontSize = 12.sp, color = Muted,
         )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Waves $versionName", fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1f))
+            androidx.compose.material3.TextButton(onClick = onCheckUpdates) {
+                Text("Buscar actualizaciones", color = accent.main, fontSize = 13.sp, textAlign = TextAlign.End)
+            }
+        }
     }
 }
 

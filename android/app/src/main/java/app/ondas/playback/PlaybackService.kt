@@ -89,7 +89,7 @@ object Notifier {
         )
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Ondas")
+            .setContentTitle("Waves")
             .setContentText(text)
             .setContentIntent(open)
             .setAutoCancel(true)

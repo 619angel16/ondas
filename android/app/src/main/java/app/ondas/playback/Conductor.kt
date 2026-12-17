@@ -130,7 +130,7 @@ class Conductor private constructor(private val app: Context) {
                     .build()
         }
         val http = DefaultHttpDataSource.Factory()
-            .setUserAgent("Ondas/1.0 (Android; app personal)")
+            .setUserAgent("Waves/1.0 (Android; app personal)")
             .setAllowCrossProtocolRedirects(true)
         val dataSources = RoutingDataSource.Factory(DefaultDataSource.Factory(app, http), catalog)
         val loadControl = DefaultLoadControl.Builder()
@@ -154,8 +154,8 @@ class Conductor private constructor(private val app: Context) {
         val modeName = catalog.mode(t.mode).name
         val meta = MediaMetadata.Builder()
             .setTitle(t.name)
-            .setArtist(if (t.isFile) t.composer else "Ondas · $modeName")
-            .setAlbumTitle(if (t.isFile) "Ondas · $modeName" else catalog.genres[t.genre])
+            .setArtist(if (t.isFile) t.composer else "Waves · $modeName")
+            .setAlbumTitle(if (t.isFile) "Waves · $modeName" else catalog.genres[t.genre])
             .setArtworkUri(Uri.parse("$ART_SCHEME://cover/${t.id}"))
             .setIsPlayable(true)
             .setIsBrowsable(false)
