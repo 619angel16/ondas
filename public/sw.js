@@ -1,7 +1,7 @@
 // Service worker: guarda la app para que funcione sin conexión.
-const CACHE = 'ondas-v5';
+const CACHE = 'ondas-v6';
 const ASSETS = [
-  '/', '/index.html', '/styles.css', '/app.js', '/engine.js', '/tracks.js', '/quotes.js', '/viz.js',
+  '/', '/index.html', '/styles.css', '/app.js', '/engine.js', '/tracks.js', '/music.js', '/quotes.js', '/viz.js',
   '/manifest.webmanifest',
   '/icons/icon.svg', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png',
 ];

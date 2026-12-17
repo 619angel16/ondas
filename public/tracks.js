@@ -1,3 +1,5 @@
+import { MUSIC } from './music.js';
+
 // Biblioteca de pistas originales de Ondas.
 // Cada pista es una "receta" para el generador: modo, sonido, progresión de acordes,
 // transposición (semitonos), tempo relativo, brillo, densidad de notas y semilla.
@@ -51,6 +53,12 @@ export const TRACKS = [
   T('s07', 'Deriva', 'sleep', 'ambient', 'Flotante', 1, 3, 0.95, 0.9, 1, 283),
   T('s08', 'Ruido de fondo', 'sleep', 'brown', 'Constante', 0, 0, 1, 0.7, 1, 293),
 ];
+
+// Música libre (grabaciones): mismas pistas para la interfaz, con type 'file'.
+const hash = (str) => [...str].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7) % 9973 + 1;
+for (const m of MUSIC) {
+  TRACKS.push({ ...m, type: 'file', genre: 'classical', mood: m.composer, seed: hash(m.id) });
+}
 
 export const trackById = (id) => TRACKS.find((t) => t.id === id);
 export const tracksForMode = (mode) => TRACKS.filter((t) => t.mode === mode);
@@ -111,6 +119,17 @@ export function trackArt(track) {
       const x = r1(6 + r() * 88), y = r1(4 + r() * 80), l = r1(5 + r() * 9);
       return `<line x1="${x}" y1="${y}" x2="${r1(x - l * 0.35)}" y2="${r1(y + l)}" stroke="${stroke}" stroke-width="1.1" stroke-linecap="round" opacity="${r1(0.3 + r() * 0.6)}"/>`;
     }).join('');
+  } else if (track.genre === 'classical') {
+    // Pentagrama con algunas notas.
+    const y0 = r1(34 + r() * 10);
+    motif = [0, 1, 2, 3, 4].map((k) => `<line x1="8" x2="92" y1="${r1(y0 + k * 6)}" y2="${r1(y0 + k * 6)}" stroke="${stroke}" stroke-width=".7" opacity=".55"/>`).join('');
+    const n = 4 + Math.floor(r() * 4);
+    for (let i = 0; i < n; i++) {
+      const x = r1(18 + i * (68 / n) + r() * 4);
+      const y = r1(y0 + Math.floor(r() * 9) * 3);
+      motif += `<ellipse cx="${x}" cy="${y}" rx="3.2" ry="2.3" transform="rotate(-20 ${x} ${y})" fill="${stroke}"/>` +
+        `<line x1="${r1(x + 2.9)}" x2="${r1(x + 2.9)}" y1="${y}" y2="${r1(y - 15)}" stroke="${stroke}" stroke-width="1"/>`;
+    }
   } else {
     motif = `<rect width="100" height="100" filter="url(#n${id})" opacity=".55"/>`;
   }

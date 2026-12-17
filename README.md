@@ -25,6 +25,11 @@ cada sesión es distinta y no se acaba nunca.
   con más entran bajo, arpegios, percusión o más lluvia, el filtro se abre y cambia la
   armonía. La melodía es un motivo que se repite y muta poco a poco. En Sueño la energía
   va bajando hasta quedar un fondo muy suave.
+- **Clásica libre**: 59 grabaciones de dominio público o con licencia libre (CC0, CC BY,
+  CC BY-SA) de Wikimedia Commons, repartidas por modo: Variaciones Goldberg (Kimiko
+  Ishizaka, CC0), nocturnos y preludios de Chopin, Satie, Debussy, Vivaldi, Mozart, Bach,
+  Brahms, Dvořák… Pasan por la misma modulación de amplitud. Cada pista muestra su
+  licencia y enlaza a su página en Commons (ahí están intérprete y atribución completos).
 - **Sonando ahora** con portada, pista anterior/siguiente, favoritas y filtros por sonido.
   Opcionalmente cambia de pista cada 10 minutos.
 - **Modo Frases**: pantalla inmersiva con más de 80 frases que rotan cada 40 s (autores clásicos y
@@ -51,6 +56,7 @@ public/           Sitio estático (lo que se publica)
   app.js          Lógica de la interfaz, temporizador, estadísticas, visualizador
   engine.js       Motor de audio generativo
   tracks.js       Biblioteca de pistas y portadas generativas
+  music.js        Catálogo de música libre (Wikimedia Commons)
   quotes.js       Frases del modo Frases
   viz.js          Visualizador circular
   sw.js           Service worker (modo sin conexión)
@@ -80,3 +86,11 @@ Para probar la contraseña en local, crea un archivo `.dev.vars` con `APP_PASSWO
 
 El repositorio está conectado a Cloudflare (Workers Builds): cada `push` a `main` se
 publica solo con `npx wrangler deploy`. Toda la configuración está en `wrangler.toml`.
+
+## Música libre: créditos
+
+Las grabaciones se reproducen directamente desde `upload.wikimedia.org`. Licencias:
+26 en dominio público, 23 CC0, 4 CC BY 3.0 (Gymnopédies de Kevin MacLeod; *La catedral
+sumergida* de Ivan Ilic), 1 CC BY 1.0 (Robert Köbler, órgano), 3 CC BY-SA 3.0 (Michel
+Rondeau; La Pianista; Virtual Philharmonic Orchestra) y 2 CC BY-SA 4.0 (Patrizia Prati).
+La lista completa, con intérprete y enlace a cada archivo, está en `public/music.js`.

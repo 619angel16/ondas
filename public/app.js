@@ -95,8 +95,22 @@ function stepTrack(dir) {
   syncEngine();
 }
 
+const mmss = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+
+// Grabaciones: una sola barra con el tiempo transcurrido.
+function renderFileProgress() {
+  const p = engine.mediaProgress();
+  const t = activeTrack();
+  const dur = (p && p.duration) || t.duration || 0;
+  const cur = p ? p.current : 0;
+  if (!$('#segs .seg.file')) $('#segs').innerHTML = '<span class="seg file current" style="flex:1"><i></i></span>';
+  $('#segs .seg.file i').style.width = `${dur ? Math.min(100, (cur / dur) * 100) : 0}%`;
+  $('#segLabel').textContent = `${mmss(cur)} / ${mmss(dur)}`;
+}
+
 // Estructura de la pista: un segmento por sección, el actual con su progreso.
 function renderSections(info) {
+  if (!info) { renderFileProgress(); return; }
   const total = info.sections.reduce((n, s) => n + s.cycles, 0);
   $('#segs').innerHTML = info.sections.map((s, i) => {
     const state = i < info.index ? 'done' : i === info.index ? 'current' : '';
@@ -117,6 +131,13 @@ function renderSections(info) {
   $('#segLabel').textContent = `${info.label}${loop}`;
 }
 engine.onSection = renderSections;
+// Al terminar una grabación pasa a la siguiente pista de la lista (en el descanso, la repite).
+engine.onEnded = () => (timer.phase === 'rest' ? engine.replay() : stepTrack(1));
+let mediaErrors = 0;
+engine.onMediaError = () => {
+  $('#phase').textContent = 'No se pudo cargar la grabación; pasando a la siguiente…';
+  if (++mediaErrors <= 3) setTimeout(() => stepTrack(1), 1500);
+};
 
 const playIcon = '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
 const eqIcon = '<span class="eq"><i></i><i></i><i></i></span>';
@@ -126,7 +147,16 @@ function renderNowPlaying() {
   $('#nowArt').src = trackArtURL(t);
   $('#nowName').textContent = t.name;
   const rest = timer.phase === 'rest' ? 'Descanso · ' : '';
-  $('#nowMeta').textContent = `${rest}${GENRES[t.genre]} · ${t.mood} · ${MODES[t.mode].name}`;
+  const lic = $('#nowLicense');
+  if (t.type === 'file') {
+    const perf = t.performer && t.performer !== '—' ? ` · ${t.performer}` : '';
+    $('#nowMeta').textContent = `${rest}${t.composer}${perf}`;
+    lic.hidden = false;
+    lic.innerHTML = `${t.license} · <a href="${t.page}" target="_blank" rel="noopener">Ver en Wikimedia Commons</a>`;
+  } else {
+    $('#nowMeta').textContent = `${rest}${GENRES[t.genre]} · ${t.mood} · ${MODES[t.mode].name}`;
+    lic.hidden = true;
+  }
   const fav = isFav(t.id);
   $('#favBtn').setAttribute('aria-pressed', String(fav));
   $('#favBtn').setAttribute('aria-label', fav ? 'Quitar de favoritas' : 'Añadir a favoritas');
@@ -145,7 +175,7 @@ function renderList() {
           ${isFav(t.id) ? '<span class="track-fav" title="Favorita">♥</span>' : ''}
         </span>
         <span class="track-name">${t.name}</span>
-        <span class="track-meta">${GENRES[t.genre]} · ${t.mood}</span>
+        <span class="track-meta">${t.type === 'file' ? `${t.composer} · ${mmss(t.duration)}` : `${GENRES[t.genre]} · ${t.mood}`}</span>
       </button>
     </li>`).join('');
 }
@@ -211,7 +241,8 @@ setInterval(() => {
     timer.remaining -= dt;
     if (timer.remaining <= 0) { onTimerEnd(); return; }
   }
-  if (settings.autoNext && timer.phase === 'work') {
+  if (engine.isFile) renderFileProgress();
+  else if (settings.autoNext && timer.phase === 'work') {
     trackElapsed += dt;
     if (trackElapsed >= 10 * 60) stepTrack(1);
   }
@@ -506,7 +537,9 @@ let artToken = 0;
 async function updateMediaSession() {
   if (!('mediaSession' in navigator)) return;
   const t = activeTrack();
-  const meta = { title: t.name, artist: `Ondas · ${MODES[t.mode].name}`, album: GENRES[t.genre] };
+  const meta = t.type === 'file'
+    ? { title: t.name, artist: t.composer, album: `Ondas · ${MODES[t.mode].name}` }
+    : { title: t.name, artist: `Ondas · ${MODES[t.mode].name}`, album: GENRES[t.genre] };
   navigator.mediaSession.metadata = new MediaMetadata({ ...meta, artwork: [{ src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
   const token = ++artToken;
   const png = await trackArtPNG(t);

@@ -84,7 +84,11 @@ export const GENRES = {
   electronic: 'Electrónica',
   rain: 'Lluvia',
   brown: 'Ruido marrón',
+  classical: 'Clásica libre',
 };
+
+// Brillo máximo para grabaciones (no se apagan tanto como la música sintetizada).
+const FILE_TONE = { focus: 20000, relax: 14000, meditate: 10000, sleep: 6500 };
 
 export const INTENSITY = { low: 0.18, medium: 0.32, high: 0.5 };
 
@@ -580,14 +584,58 @@ export class Engine {
     this.amGain.connect(this.tone).connect(this.fader).connect(this.compressor).connect(this.vol).connect(this.analyser);
     this.analyser.connect(ctx.destination);
 
+    // Reproductor de grabaciones: pasa por la misma modulación (sin reverberación).
+    this.media = new Audio();
+    this.media.crossOrigin = 'anonymous';
+    this.media.preload = 'auto';
+    this.mediaGain = ctx.createGain();
+    this.mediaGain.gain.value = 0.9;
+    ctx.createMediaElementSource(this.media).connect(this.mediaGain).connect(this.amGain);
+    this.media.addEventListener('ended', () => this.onEnded && this.onEnded());
+    this.media.addEventListener('error', () => {
+      if (this.isFile && this.playing && this.onMediaError) this.onMediaError();
+    });
+
     this.applyMode(0);
+  }
+
+  get isFile() { return !!(this.track && this.track.type === 'file'); }
+
+  mediaProgress() {
+    if (!this.media || !this.isFile) return null;
+    return { current: this.media.currentTime || 0, duration: this.media.duration || this.track.duration || 0 };
+  }
+
+  fadeTo(v, secs) {
+    const t = this.ctx.currentTime;
+    this.fader.gain.cancelScheduledValues(t);
+    this.fader.gain.setValueAtTime(this.fader.gain.value, t);
+    this.fader.gain.linearRampToValueAtTime(v, t + secs);
+  }
+
+  async playMedia() {
+    if (this.media.src !== this.track.url) this.media.src = this.track.url;
+    try {
+      await this.media.play();
+    } catch (err) {
+      if (err && err.name !== 'AbortError' && this.onMediaError) this.onMediaError();
+    }
+  }
+
+  replay() {
+    if (!this.isFile || !this.media) return;
+    this.media.currentTime = 0;
+    if (this.playing) this.playMedia();
   }
 
   get modeCfg() { return MODES[this.mode]; }
   get arrangement() { return ARRANGEMENTS[this.mode]; }
   stepDur() { return 60 / this.bpm / 2; }
 
-  toneTarget() { return this.modeCfg.cutoff * this.bright * (0.6 + 0.55 * this.energy); }
+  toneTarget() {
+    if (this.isFile) return FILE_TONE[this.mode];
+    return this.modeCfg.cutoff * this.bright * (0.6 + 0.55 * this.energy);
+  }
 
   applyMode(ramp = 2) {
     if (!this.ctx) return;
@@ -608,6 +656,7 @@ export class Engine {
   // ---- Secciones ----
 
   sectionInfo() {
+    if (this.isFile) return null;
     const arr = this.arrangement;
     const s = arr.sections[this.section.index];
     return {
@@ -645,9 +694,9 @@ export class Engine {
         playSwell(this.ctx, this.layer.out, this.noise.pink, time, Math.min(6, STEPS_PER_CHORD * this.stepDur()), 0.04);
       }
     }
-    if (this.onSection) {
+    if (this.onSection && !this.isFile) {
       const delay = this.ctx ? Math.max(0, (time - this.ctx.currentTime) * 1000) : 0;
-      setTimeout(() => this.onSection && this.onSection(this.sectionInfo()), delay);
+      setTimeout(() => this.onSection && !this.isFile && this.onSection(this.sectionInfo()), delay);
     }
   }
 
@@ -674,6 +723,28 @@ export class Engine {
   // Una pista = modo + sonido + progresión + tonalidad + tempo + brillo + semilla.
   setTrack(track) {
     if (this.track && this.track.id === track.id) return;
+    const wasFile = this.isFile;
+    if (track.type === 'file') {
+      this.track = track;
+      this.mode = track.mode;
+      this.genre = 'classical';
+      this.applyMode();
+      if (this.playing) {
+        clearInterval(this.timer);
+        if (this.layer) { this.layer.stop(this.ctx.currentTime); this.layer = null; }
+        // Fundido corto entre grabaciones.
+        this.fadeTo(0, 0.5);
+        const id = track.id;
+        setTimeout(() => {
+          if (!this.playing || this.track.id !== id) return;
+          this.media.currentTime = 0;
+          this.playMedia();
+          this.fadeTo(1, 1.5);
+        }, wasFile ? 550 : 50);
+      }
+      return;
+    }
+    if (wasFile && this.media) this.media.pause();
     const m = MODES[track.mode];
     this.track = track;
     this.mode = track.mode;
@@ -689,6 +760,11 @@ export class Engine {
     if (this.playing) {
       this.nextTime = this.ctx.currentTime + 0.1;
       this.swapLayer();
+      if (wasFile) {
+        this.fadeTo(1, 2);
+        clearInterval(this.timer);
+        this.timer = setInterval(() => this.tick(), 50);
+      }
     }
   }
 
@@ -701,6 +777,12 @@ export class Engine {
     if (this.playing) return;
     this.playing = true;
     const t = this.ctx.currentTime;
+    if (this.isFile) {
+      this.applyMode(0);
+      this.fadeTo(1, 1.5);
+      await this.playMedia();
+      return;
+    }
     // Al reanudar, la pista sigue en la sección donde estaba, desde el inicio de su vuelta.
     this.step = 0;
     this.applyMode(0);
@@ -727,6 +809,7 @@ export class Engine {
       setTimeout(() => {
         if (!this.playing) {
           if (this.layer) { this.layer.stop(this.ctx.currentTime); this.layer = null; }
+          if (this.media) this.media.pause();
           this.ctx.suspend();
         }
         resolve();
@@ -752,7 +835,7 @@ export class Engine {
   }
 
   tick() {
-    if (!this.playing) return;
+    if (!this.playing || this.isFile) return;
     // En segundo plano los temporizadores se ralentizan: programamos más lejos.
     const ahead = document.hidden ? 2 : 0.3;
     while (this.nextTime < this.ctx.currentTime + ahead) {

@@ -278,6 +278,8 @@ dialog h3 { margin: 20px 0 10px; font-size: 0.8rem; text-transform: uppercase; l
   text-overflow: ellipsis;
 }
 .now p { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.now p.now-license { font-size: 0.75rem; margin-top: 2px; opacity: 0.85; }
+.now-license a { color: inherit; }
 .now-controls { display: flex; gap: 6px; }
 .fav[aria-pressed="true"] { color: #ff6b8a; }
 .fav[aria-pressed="true"] path { fill: currentColor; }
