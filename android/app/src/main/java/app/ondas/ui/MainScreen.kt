@@ -58,6 +58,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -112,7 +113,7 @@ fun MainScreen(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val columns = maxOf(2, (maxWidth / 170.dp).toInt()).coerceAtMost(5)
         LazyColumn(
-            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).testTag("main-list"),
             state = listState,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

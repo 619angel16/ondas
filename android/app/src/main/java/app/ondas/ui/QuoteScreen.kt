@@ -44,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
@@ -110,7 +111,7 @@ fun QuoteScreen(c: Conductor, settings: Settings, status: Status, onClose: () ->
 
             AnimatedVisibility(showScenes) {
                 LazyRow(
-                    Modifier.fillMaxWidth().padding(top = 14.dp),
+                    Modifier.fillMaxWidth().padding(top = 14.dp).testTag("scene-row"),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(c.catalog.sceneOrder) { k ->
