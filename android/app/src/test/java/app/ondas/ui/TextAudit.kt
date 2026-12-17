@@ -42,6 +42,10 @@ class TextAudit {
         return Conductor.get(RuntimeEnvironment.getApplication())
     }
 
+    private fun settle() {
+        repeat(10) { rule.mainClock.advanceTimeBy(100); Thread.sleep(10) }
+    }
+
     @Test
     fun screens() {
         val c = conductor()
@@ -50,6 +54,8 @@ class TextAudit {
         var first by mutableIntStateOf(0)
         var screen by mutableStateOf("main")
         val longest = c.catalog.quotes.maxBy { it.text.length }
+        // Hay animaciones infinitas (visualizador, escenas): el reloj se avanza a mano.
+        rule.mainClock.autoAdvance = false
         rule.setContent {
             val d = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale)) {
@@ -77,12 +83,12 @@ class TextAudit {
             screen = "main"
             for (f in listOf(0, 3, 4, 6)) {
                 first = f
-                rule.waitForIdle()
+                settle()
                 rule.onRoot().captureRoboImage("build/shots/text-fs$fs-main$f.png")
             }
-            screen = "quote"; rule.waitForIdle()
+            screen = "quote"; settle()
             rule.onRoot().captureRoboImage("build/shots/text-fs$fs-quote.png")
-            screen = "stats"; rule.waitForIdle()
+            screen = "stats"; settle()
             rule.onRoot().captureRoboImage("build/shots/text-fs$fs-stats.png")
         }
     }
