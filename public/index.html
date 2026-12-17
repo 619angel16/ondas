@@ -16,6 +16,7 @@
 </head>
 <body data-mode="focus">
   <div class="bg" aria-hidden="true"></div>
+  <div class="scene" id="scene" aria-hidden="true"></div>
 
   <header class="top">
     <div class="brand">
@@ -23,6 +24,10 @@
       <span>Ondas</span>
     </div>
     <div class="top-actions">
+      <button class="pill-btn" id="sceneBtn" aria-label="Ver la escena a pantalla completa">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 18l5-6 4 4 3-3 6 5M3 5h18v14H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="9" r="1.6" fill="currentColor"/></svg>
+        <span>Escena</span>
+      </button>
       <button class="pill-btn" id="quotesBtn" aria-label="Abrir modo frases">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 7h4v4c0 3-1.5 5-4 6M14 7h4v4c0 3-1.5 5-4 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span>Frases</span>
@@ -130,6 +135,19 @@
         </div>
       </div>
 
+      <div class="field">
+        <span class="label">Fondo</span>
+        <div class="chips" id="scenes" role="radiogroup" aria-label="Fondo">
+          <button role="radio" data-scene="auto" aria-checked="true">Automático</button>
+          <button role="radio" data-scene="room" aria-checked="false">Habitación japonesa</button>
+          <button role="radio" data-scene="waves" aria-checked="false">Olas al atardecer</button>
+          <button role="radio" data-scene="sakura" aria-checked="false">Sakura</button>
+          <button role="radio" data-scene="bamboo" aria-checked="false">Bosque de bambú</button>
+          <button role="radio" data-scene="stars" aria-checked="false">Cielo estrellado</button>
+          <button role="radio" data-scene="none" aria-checked="false">Degradado</button>
+        </div>
+      </div>
+
       <label class="switch">
         <input type="checkbox" id="autoNext" />
         <span class="track-switch" aria-hidden="true"></span>
@@ -141,7 +159,7 @@
         <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8" />
       </div>
 
-      <p class="tip">🎧 Mejor con auriculares. Atajos: Espacio reproducir/pausar · N siguiente pista · 1–4 modo · F frases.</p>
+      <p class="tip">🎧 Mejor con auriculares. Atajos: Espacio reproducir/pausar · N siguiente pista · 1–4 modo · F frases · E escena.</p>
     </section>
   </main>
 
@@ -151,6 +169,10 @@
     <div class="q-top">
       <span id="qMode" class="eyebrow"></span>
       <div class="q-top-actions">
+        <button class="pill-btn" id="qToggle" aria-pressed="true" aria-label="Mostrar u ocultar las frases">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 7h4v4c0 3-1.5 5-4 6M14 7h4v4c0 3-1.5 5-4 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Frases</span>
+        </button>
         <button class="icon-btn" id="qFull" aria-label="Pantalla completa">
           <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>

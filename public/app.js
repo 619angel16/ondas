@@ -2,6 +2,7 @@ import { Engine, MODES, GENRES } from './engine.js';
 import { TRACKS, trackById, tracksForMode, trackArtURL, trackArtPNG } from './tracks.js';
 import { quotesForMode } from './quotes.js';
 import { createVisualizer } from './viz.js';
+import { AUTO_SCENE, sceneSVG } from './scenes.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -22,6 +23,8 @@ const defaults = {
   timer: '0',
   volume: 0.8,
   autoNext: true,
+  scene: 'auto',
+  showQuotes: true,
 };
 const saved = safeParse(localStorage.getItem(SETTINGS_KEY));
 const settings = { ...defaults, ...saved, trackByMode: { ...defaults.trackByMode, ...(saved.trackByMode || {}) } };
@@ -60,9 +63,27 @@ function filteredTracks() {
   return list.filter((t) => t.genre === settings.filter);
 }
 
+// ---------- Escenas de fondo ----------
+let currentScene = null;
+function applyScene() {
+  const name = settings.scene === 'auto' ? AUTO_SCENE[activeTrack().mode] : settings.scene;
+  if (name === currentScene) return;
+  currentScene = name;
+  const el = $('#scene');
+  el.classList.remove('on');
+  document.body.classList.toggle('has-scene', name !== 'none');
+  // Fundido: se apaga la escena anterior y se enciende la nueva.
+  setTimeout(() => {
+    if (currentScene !== name) return;
+    el.innerHTML = sceneSVG(name);
+    if (name !== 'none') requestAnimationFrame(() => el.classList.add('on'));
+  }, el.innerHTML ? 600 : 0);
+}
+
 function syncEngine() {
   const t = activeTrack();
   engine.setTrack(t);
+  applyScene();
   renderSections(engine.sectionInfo());
   document.body.dataset.mode = t.mode;
   renderNowPlaying();
@@ -385,6 +406,13 @@ $$('#timers [data-timer]').forEach((b) => b.addEventListener('click', () => {
   }
 }));
 
+$$('#scenes [data-scene]').forEach((b) => b.addEventListener('click', () => {
+  settings.scene = b.dataset.scene;
+  saveSettings();
+  setChecked('#scenes', 'data-scene', settings.scene);
+  applyScene();
+}));
+
 $('#autoNext').addEventListener('change', (e) => {
   settings.autoNext = e.target.checked;
   trackElapsed = 0;
@@ -429,7 +457,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Space') { e.preventDefault(); togglePlay(); return; }
   const key = e.key.toLowerCase();
   if (key === 'n') stepTrack(1);
-  else if (key === 'f') (quoteViewOpen() ? closeQuotes() : openQuotes());
+  else if (key === 'f') (quoteViewOpen() ? closeQuotes() : openQuotes(true));
+  else if (key === 'e') (quoteViewOpen() ? closeQuotes() : openQuotes(false));
   else if (key === 'escape' && quoteViewOpen()) closeQuotes();
   else if (quoteViewOpen() && key === 'arrowright') showQuote(1);
   else if (quoteViewOpen() && key === 'arrowleft') showQuote(-1);
@@ -489,7 +518,7 @@ function restartQuoteTimer() {
     bar.style.transition = `width ${QUOTE_SECONDS}s linear`;
     bar.style.width = '100%';
   }));
-  quote.timer = setInterval(() => showQuote(1), QUOTE_SECONDS * 1000);
+  quote.timer = setInterval(() => settings.showQuotes && showQuote(1), QUOTE_SECONDS * 1000);
 }
 
 async function requestWakeLock() {
@@ -501,13 +530,22 @@ async function requestWakeLock() {
   } catch (_) {}
 }
 
-function openQuotes() {
+// La vista inmersiva sirve para las frases y para ver la escena; las frases se pueden ocultar.
+function setQuotesVisible(on) {
+  settings.showQuotes = on;
+  saveSettings();
+  $('#quoteView').classList.toggle('no-quotes', !on);
+  $('#qToggle').setAttribute('aria-pressed', String(on));
+  clearInterval(quote.timer);
+  quote.timer = null;
+  if (on) showQuote(1, true);
+}
+
+function openQuotes(withQuotes = true) {
   $('#quoteView').hidden = false;
   document.body.classList.add('quotes-open');
   renderQuoteChrome();
-  clearInterval(quote.timer);
-  quote.timer = null;
-  showQuote(1, true);
+  setQuotesVisible(withQuotes);
   $('#qClose').focus();
   requestWakeLock();
 }
@@ -522,7 +560,9 @@ function closeQuotes() {
   $('#quotesBtn').focus();
 }
 
-$('#quotesBtn').addEventListener('click', openQuotes);
+$('#quotesBtn').addEventListener('click', () => openQuotes(true));
+$('#sceneBtn').addEventListener('click', () => openQuotes(false));
+$('#qToggle').addEventListener('click', () => setQuotesVisible(!settings.showQuotes));
 $('#qClose').addEventListener('click', closeQuotes);
 $('#qNext').addEventListener('click', () => showQuote(1));
 $('#qPrev').addEventListener('click', () => showQuote(-1));
@@ -565,6 +605,7 @@ setChecked('#intensity', 'data-level', settings.intensity);
 setChecked('#timers', 'data-timer', settings.timer);
 $('#volume').value = settings.volume;
 $('#autoNext').checked = settings.autoNext;
+setChecked('#scenes', 'data-scene', settings.scene);
 resetTimer();
 syncEngine();
 viz.resize();

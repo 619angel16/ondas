@@ -466,3 +466,117 @@ body.quotes-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .bg, .q-bg, .eq i { animation: none; }
 }
+
+/* ---------- Escenas de fondo ---------- */
+.scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+  overflow: hidden;
+  pointer-events: none;
+}
+.scene.on { opacity: 1; }
+.scene svg { width: 100%; height: 100%; display: block; }
+/* Velo para que la interfaz se lea bien encima de la escena. */
+.scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(8, 10, 22, 0.42), rgba(8, 10, 22, 0.62));
+  transition: background 0.8s ease;
+}
+body.quotes-open .scene::after { background: linear-gradient(180deg, rgba(8, 10, 22, 0.08), rgba(8, 10, 22, 0.4)); }
+body.has-scene { --card: rgba(14, 16, 32, 0.58); }
+body.has-scene .bg { opacity: 0; }
+body.has-scene .chips button:not([aria-checked="true"]),
+body.has-scene .segmented button:not([aria-checked="true"]) { background: rgba(14, 16, 32, 0.45); }
+body.has-scene .quote-view { background: transparent; }
+body.has-scene .q-bg { display: none; }
+.quote-view .q-body { text-shadow: 0 2px 16px rgba(0, 0, 0, 0.55); }
+.quote-view.no-quotes .q-body,
+.quote-view.no-quotes #qPrev,
+.quote-view.no-quotes #qNext,
+.quote-view.no-quotes .q-progress { visibility: hidden; }
+#qToggle[aria-pressed="false"] { opacity: 0.55; }
+
+
+/* Olas */
+.w-layer { animation: w-move linear infinite; }
+@keyframes w-move { to { transform: translateX(var(--wl)); } }
+.w-glint { animation: w-glint 4s ease-in-out infinite; opacity: 0.5; }
+@keyframes w-glint { 50% { opacity: 0.15; } }
+.w-clouds { animation: w-clouds 90s ease-in-out infinite alternate; }
+@keyframes w-clouds { to { transform: translateX(80px); } }
+.w-foam { animation: w-foam 7s ease-in-out infinite; }
+@keyframes w-foam { 0%, 100% { transform: translateY(0); opacity: 0.85; } 50% { transform: translateY(-16px); opacity: 0.35; } }
+.w-birds { transform-box: view-box; animation: w-birds 70s linear infinite; }
+@keyframes w-birds {
+  from { transform: translate(-120px, 260px); }
+  50% { transform: translate(800px, 200px); }
+  to { transform: translate(1720px, 240px); }
+}
+
+/* Habitación japonesa */
+.r-rain { animation: r-rain linear infinite; }
+@keyframes r-rain { from { transform: translateY(0); } to { transform: translateY(440px); } }
+.r-light { animation: r-light 9s steps(1) infinite; }
+@keyframes r-light { 60% { opacity: 1; } 61%, 90% { opacity: 0.15; } }
+.r-lantern { transform-box: view-box; transform-origin: 1080px 0; animation: r-sway 7s ease-in-out infinite alternate; }
+@keyframes r-sway { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
+.r-steam { animation: r-steam 4s ease-in-out infinite; opacity: 0; }
+@keyframes r-steam { 0% { transform: translateY(8px); opacity: 0; } 40% { opacity: 0.8; } 100% { transform: translateY(-26px); opacity: 0; } }
+.r-head { transform-box: view-box; transform-origin: 870px 470px; animation: r-head 9s ease-in-out infinite; }
+@keyframes r-head { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-2deg); } }
+.r-eye { transform-box: fill-box; transform-origin: center; animation: r-blink 6s infinite; }
+@keyframes r-blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.2); } }
+.r-arm { transform-box: view-box; transform-origin: 832px 586px; animation: r-draw 2.6s ease-in-out infinite; }
+@keyframes r-draw {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-2.4deg); }
+  45% { transform: rotate(1.2deg); }
+  70% { transform: rotate(-1.4deg); }
+  85% { transform: rotate(1.8deg); }
+}
+.r-sketch { stroke-dasharray: 80; animation: r-sketch 6s ease-in-out infinite; }
+@keyframes r-sketch { 0% { stroke-dashoffset: 80; } 60%, 100% { stroke-dashoffset: 0; } }
+
+/* Sakura */
+.s-petal { transform-box: view-box; animation: s-fall linear infinite; }
+@keyframes s-fall {
+  from { transform: translate(var(--x), -30px) rotate(0deg); }
+  to { transform: translate(calc(var(--x) + var(--drift)), 930px) rotate(560deg); }
+}
+.s-ripple { animation: s-ripple 6s ease-in-out infinite; }
+@keyframes s-ripple { 50% { opacity: 0.2; transform: translateX(14px); } }
+.s-tree { transform-box: view-box; transform-origin: 300px 600px; animation: s-tree 10s ease-in-out infinite alternate; }
+@keyframes s-tree { to { transform: rotate(0.8deg); } }
+
+/* Bambú */
+.b-sway { transform-box: view-box; animation: b-sway ease-in-out infinite alternate; }
+@keyframes b-sway { from { transform: rotate(-0.7deg); } to { transform: rotate(0.7deg); } }
+.b-rays polygon { animation: b-ray 10s ease-in-out infinite; }
+@keyframes b-ray { 50% { opacity: 0.35; } }
+.b-mote { animation: b-mote ease-in-out infinite; }
+@keyframes b-mote { 0%, 100% { transform: translate(0, 0); opacity: 0.2; } 50% { transform: translate(30px, -60px); opacity: 1; } }
+
+/* Cielo estrellado */
+.t-star { animation: t-twinkle ease-in-out infinite; }
+@keyframes t-twinkle { 50% { opacity: 0.15; } }
+.t-aurora { transform-box: fill-box; transform-origin: center; animation: t-aurora ease-in-out infinite alternate; }
+@keyframes t-aurora { from { transform: translateX(-60px) scaleY(0.9); opacity: 0.7; } to { transform: translateX(60px) scaleY(1.15); opacity: 1; } }
+.t-shoot { transform-box: view-box; opacity: 0; animation: t-shoot 13s linear infinite; }
+@keyframes t-shoot {
+  0% { transform: translate(300px, 60px) rotate(18deg); opacity: 0; }
+  2% { opacity: 1; }
+  6% { transform: translate(760px, 210px) rotate(18deg); opacity: 0; }
+  100% { transform: translate(760px, 210px) rotate(18deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene * { animation: none !important; }
+}
+/* En la vista inmersiva solo se ven la escena y sus controles. */
+body.quotes-open > main,
+body.quotes-open > .top { visibility: hidden; }

@@ -35,6 +35,11 @@ cada sesión es distinta y no se acaba nunca.
   licencia y enlaza a su página en Commons (ahí están intérprete y atribución completos).
 - **Sonando ahora** con portada, pista anterior/siguiente, favoritas y filtros por sonido.
   Opcionalmente cambia de pista cada 10 minutos.
+- **Escenas de fondo animadas** (dibujadas con SVG, sin imágenes externas): Habitación
+  japonesa (una chica dibuja junto a la ventana mientras llueve, con farolillo y té
+  humeante), Olas al atardecer, Sakura, Bosque de bambú y Cielo estrellado con aurora.
+  «Automático» elige una según el modo. El botón «Escena» (o la tecla `E`) la muestra a
+  pantalla completa, con o sin frases.
 - **Modo Frases**: pantalla inmersiva con más de 80 frases que rotan cada 40 s (autores clásicos y
   pausas de respiración), adaptadas al modo. Mantiene la pantalla encendida y admite
   pantalla completa.
@@ -62,6 +67,7 @@ public/           Sitio estático (lo que se publica)
   music.js        Catálogo de música libre (Wikimedia Commons)
   quotes.js       Frases del modo Frases
   viz.js          Visualizador circular
+  scenes.js       Escenas de fondo animadas
   sw.js           Service worker (modo sin conexión)
 src/
   worker.js       Worker de Cloudflare: contraseña de acceso y archivos estáticos
