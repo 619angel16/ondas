@@ -8,7 +8,7 @@ plugins {
 val appVersionCode = (findProperty("appVersionCode") as String?)?.toInt() ?: 1
 // Token de solo lectura para buscar actualizaciones en GitHub Releases (repositorio privado).
 val updateToken = System.getenv("UPDATE_TOKEN") ?: ""
-val updateRepo = System.getenv("UPDATE_REPO") ?: "619angel16/ondas"
+val updateRepo = System.getenv("UPDATE_REPO") ?: "619angel16/waves"
 
 android {
     namespace = "app.ondas"

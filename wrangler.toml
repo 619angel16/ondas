@@ -1,4 +1,4 @@
-name = "ondas"
+name = "waves"
 main = "src/worker.js"
 compatibility_date = "2026-12-01"
 

@@ -2,9 +2,9 @@
 
 Música generativa para **concentrarte, relajarte, meditar y dormir**, hecha para uso personal.
 
-> Antes se llamaba Ondas. Por dentro conserva ese nombre (el Worker `ondas` de Cloudflare, el
-> repositorio, las claves de los ajustes guardados y el paquete `app.ondas` de Android), para no
-> cambiar la dirección, la contraseña ni perder los ajustes y estadísticas.
+> Antes se llamaba Ondas. Por dentro conserva ese nombre en las claves de los ajustes guardados y
+> en el paquete `app.ondas` de Android, para no perder los ajustes, las estadísticas ni la app
+> instalada. El repositorio y el Worker de Cloudflare ya se llaman `waves`.
 
 Todo el sonido se sintetiza en tu navegador con la Web Audio API: no hay archivos de audio,
 cada sesión es distinta y no se acaba nunca.
