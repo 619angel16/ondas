@@ -81,7 +81,7 @@ android/          App nativa para Android, Waves (Kotlin + Jetpack Compose)
 
 ## Privacidad: contraseña
 
-El sitio pide usuario y contraseña si el Worker tiene el secreto `APP_PASSWORD`. El usuario puede ser cualquiera; solo se comprueba la contraseña.
+El sitio pide usuario y contraseña con el secreto `APP_PASSWORD` del Worker. El usuario puede ser cualquiera; solo se comprueba la contraseña. Si el secreto falta, el sitio publicado no se abre (responde «Falta configurar la contraseña»); solo en local (`wrangler dev`) funciona sin él.
 
 Para crearla, cambiarla o quitarla: panel de Cloudflare → Workers & Pages → ondas →
 Settings → **Variables and Secrets** (no en *Build → Variables*, que solo existen durante

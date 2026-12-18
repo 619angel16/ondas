@@ -30,11 +30,21 @@ function isAuthorized(request, password) {
   }
 }
 
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
 export default {
   async fetch(request, env) {
     // /sw.js queda libre para que el navegador siempre pueda actualizar el service
     // worker (no contiene datos privados).
-    const { pathname } = new URL(request.url);
+    const { pathname, hostname } = new URL(request.url);
+    // Sin contraseña configurada, la app solo se sirve en local (wrangler dev). Publicada, se
+    // cierra: así un Worker nuevo o renombrado sin el secreto nunca queda abierto a cualquiera.
+    if (!env.APP_PASSWORD && !LOCAL_HOSTS.has(hostname)) {
+      return new Response('Falta configurar la contraseña (secreto APP_PASSWORD) en Cloudflare.', {
+        status: 503,
+        headers: { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+      });
+    }
     if (env.APP_PASSWORD && pathname !== '/sw.js' && !isAuthorized(request, env.APP_PASSWORD)) {
       return new Response('Acceso restringido', {
         status: 401,
