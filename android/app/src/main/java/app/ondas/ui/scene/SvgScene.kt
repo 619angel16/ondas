@@ -7,6 +7,7 @@ import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Picture
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
@@ -46,7 +47,9 @@ class SvgScene private constructor(private val root: Group) {
         }
         val alpha = parentOpacity * op
         if (alpha > 0.003f) when (n) {
-            is Group -> for (child in n.children) drawNode(c, child, alpha, t)
+            is Group -> for (seg in n.segments()) {
+                if (seg.node != null) drawNode(c, seg.node, alpha, t) else drawStatic(c, seg, alpha, t)
+            }
             is Shape -> {
                 n.fill?.let { p -> p.paint.alpha = (p.baseAlpha * alpha).toInt(); c.drawPath(n.path, p.paint) }
                 n.stroke?.let { p ->
@@ -56,6 +59,36 @@ class SvgScene private constructor(private val root: Group) {
                 }
             }
         }
+        c.restore()
+    }
+
+    /**
+     * Las partes que no se mueven se graban una vez en un Picture y se repiten en cada fotograma,
+     * en vez de recorrer cientos de figuras cada vez. Se vuelve a grabar solo si cambia la opacidad
+     * que llega de arriba (por ejemplo, durante un fundido).
+     */
+    private fun drawStatic(c: Canvas, seg: Segment, alpha: Float, t: Float) {
+        if (seg.direct) { for (n in seg.nodes) drawNode(c, n, alpha, t); return }
+        var pic = seg.picture
+        if (pic == null || kotlin.math.abs(seg.alpha - alpha) > 0.004f) {
+            // Dentro de un grupo que se funde sin parar no compensa grabar: se dibuja directamente.
+            if (pic != null && ++seg.recordings > 3) {
+                seg.direct = true
+                seg.picture = null
+                for (n in seg.nodes) drawNode(c, n, alpha, t)
+                return
+            }
+            pic = Picture()
+            val rc = pic.beginRecording(PIC_SIZE, PIC_SIZE)
+            rc.translate(PIC_OFFSET, PIC_OFFSET)
+            for (n in seg.nodes) drawNode(rc, n, alpha, t)
+            pic.endRecording()
+            seg.picture = pic
+            seg.alpha = alpha
+        }
+        c.save()
+        c.translate(-PIC_OFFSET, -PIC_OFFSET)
+        c.drawPicture(pic)
         c.restore()
     }
 
@@ -147,6 +180,9 @@ class SvgScene private constructor(private val root: Group) {
     companion object {
         const val VIEW_W = 1600f
         const val VIEW_H = 900f
+        // Las figuras pueden salirse del lienzo (por ejemplo, x negativas): se graban desplazadas.
+        private const val PIC_OFFSET = 2000f
+        private const val PIC_SIZE = 6000
 
         private fun ease(p: Float): Float = (0.5 - 0.5 * cos(PI * p)).toFloat()
 
@@ -173,10 +209,33 @@ class SvgScene private constructor(private val root: Group) {
         var opacity = 1f
         var clip: Path? = null
         var anim: Anim? = null
+        /** Este nodo o alguno de sus descendientes se anima. */
+        var animated = false
         val bounds = RectF()
     }
 
-    private class Group(val children: MutableList<Node> = mutableListOf()) : Node()
+    private class Group(val children: MutableList<Node> = mutableListOf()) : Node() {
+        private var segs: List<Segment>? = null
+
+        /** Hijos agrupados en tramos: los animados uno a uno y los quietos seguidos en un solo tramo. */
+        fun segments(): List<Segment> = segs ?: buildList {
+            var run = mutableListOf<Node>()
+            for (child in children) {
+                if (child.animated) {
+                    if (run.isNotEmpty()) { add(Segment(null, run)); run = mutableListOf() }
+                    add(Segment(child, emptyList()))
+                } else run += child
+            }
+            if (run.isNotEmpty()) add(Segment(null, run))
+        }.also { segs = it }
+    }
+
+    private class Segment(val node: Node?, val nodes: List<Node>) {
+        var picture: Picture? = null
+        var alpha = -1f
+        var recordings = 0
+        var direct = false
+    }
 
     private class Shape(val path: Path) : Node() {
         var fill: PaintSpec? = null
@@ -275,6 +334,7 @@ class SvgScene private constructor(private val root: Group) {
                                 attrs["transform"]?.let { node.transform = transform(it) }
                                 attrs["clip-path"]?.let { ref -> clips[refId(ref)]?.let { node.clip = it } }
                                 node.anim = anim(attrs["class"], inh.parentClass, name, styleMap(attrs["style"]))
+                                node.animated = node.anim != null
                                 parent.children += node
                                 if (node is Group) stack.addLast(node to myInh)
                             }
@@ -303,6 +363,7 @@ class SvgScene private constructor(private val root: Group) {
         }
 
         private fun computeGroupBounds(g: Group) {
+            if (g.children.any { it.animated }) g.animated = true
             var first = true
             for (c in g.children) {
                 if (c.bounds.isEmpty && c.bounds.width() == 0f && c.bounds.height() == 0f) continue

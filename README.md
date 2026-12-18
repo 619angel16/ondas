@@ -39,13 +39,17 @@ cada sesión es distinta y no se acaba nunca.
   licencia y enlaza a su página en Commons (ahí están intérprete y atribución completos).
 - **Sonando ahora** con portada, pista anterior/siguiente, favoritas y filtros por sonido.
   Opcionalmente cambia de pista cada 10 minutos.
-- **Escenas de fondo animadas** (dibujadas con SVG, sin imágenes externas): Habitación
-  japonesa (una chica dibuja junto a la ventana mientras llueve, con farolillo y té
-  humeante), Olas al atardecer, Sakura, Bosque de bambú y Cielo estrellado con aurora.
+- **Escenas de fondo animadas y detalladas** (dibujadas con SVG, sin imágenes externas):
+  Habitación japonesa (una chica con auriculares dibuja junto a la ventana mientras llueve,
+  con un gato dormido, farolillo, guirnalda de luces y té humeante), Olas al atardecer (faro,
+  nubes iluminadas y reflejos del sol), Sakura (cerezo, pagoda, torii en el lago y linterna de
+  piedra), Bosque de bambú (sendero de piedras, helechos y rayos de luz) y Cielo estrellado
+  (Vía Láctea, aurora y una cabaña junto al lago).
   «Automático» elige una según el modo. El botón «Escena» (o la tecla `E`) la muestra a
   pantalla completa, con o sin frases.
-- **Modo Frases**: pantalla inmersiva con más de 80 frases que rotan cada 40 s (autores clásicos y
-  pausas de respiración), adaptadas al modo. Mantiene la pantalla encendida y admite
+- **Modo Frases**: pantalla inmersiva con 135 citas célebres que rotan cada 40 s (de Séneca,
+  Marco Aurelio, Lao Tse, Cervantes, Machado, Shakespeare, Thoreau…), adaptadas al modo.
+  Solo citas reales de autores conocidos o de textos clásicos, sin frases inventadas. Mantiene la pantalla encendida y admite
   pantalla completa.
 - **Intensidad de modulación**: baja, media o alta (profundidad de la AM).
 - **Temporizador**: sin límite, Pomodoro 25/5 (el descanso cambia a música de relajación),
@@ -104,7 +108,7 @@ publica solo con `npx wrangler deploy`. Toda la configuración está en `wrangle
 ## App para Android
 
 En `android/` está la app nativa, **Waves**, hecha con **Kotlin y Jetpack Compose**. Comparte
-con la web el catálogo (modos, 135 pistas, 82 frases) y las escenas.
+con la web el catálogo (modos, 135 pistas, 135 frases) y las escenas.
 
 - **Instalar**: en GitHub → *Releases*, descarga el último `Waves-android-v1.0.N.apk` desde
   el móvil y ábrelo (la primera vez Android pide permitir instalar apps de esa fuente).
