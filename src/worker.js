@@ -1,4 +1,4 @@
-// Worker de Ondas: protege la app con contraseña (HTTP Basic Auth) y sirve
+// Worker de Waves: protege la app con contraseña (HTTP Basic Auth) y sirve
 // los archivos estáticos de /public. La contraseña es el secreto APP_PASSWORD
 // del Worker; si no existe, el sitio queda abierto.
 
@@ -40,7 +40,7 @@ export default {
         status: 401,
         headers: {
           ...SECURITY_HEADERS,
-          'WWW-Authenticate': 'Basic realm="Ondas", charset="UTF-8"',
+          'WWW-Authenticate': 'Basic realm="Waves", charset="UTF-8"',
           'Content-Type': 'text/plain; charset=utf-8',
           'Cache-Control': 'no-store',
         },

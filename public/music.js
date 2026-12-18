@@ -1,6 +1,6 @@
 // Música libre de Wikimedia Commons: grabaciones en dominio público o con licencias
 // libres (CC0, CC BY, CC BY-SA, Arte Libre). Sin "genre" son clásica. Se reproducen desde upload.wikimedia.org y pasan por la
-// misma modulación de amplitud que el resto de Ondas. Licencia y autoría verificadas con
+// misma modulación de amplitud que el resto de Waves. Licencia y autoría verificadas con
 // la API de Commons; en cada pista se enlaza su página con la información completa.
 
 export const MUSIC = [

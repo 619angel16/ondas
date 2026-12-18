@@ -173,7 +173,7 @@ internal fun QuoteBody(q: Quote) {
                 fontStyle = FontStyle.Normal, textAlign = TextAlign.Center, color = Fg, shadow = shadow,
             ),
         )
-        if (q.author != "Ondas") {
+        if (q.author != "Waves") {
             Spacer(Modifier.height(16.dp))
             Text("— ${q.author}", fontSize = 15.sp, color = Fg.copy(alpha = 0.8f), textAlign = TextAlign.Center, style = TextStyle(shadow = shadow))
         }

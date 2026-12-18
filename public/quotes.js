@@ -1,5 +1,5 @@
 // Frases para el modo Frases. Citas breves de autores clásicos o de dominio público
-// (traducidas al español) y pausas de respiración propias de Ondas.
+// (traducidas al español) y pausas de respiración propias de Waves.
 // modes: en qué modos aparece cada frase.
 
 const ALL = ['focus', 'relax', 'meditate', 'sleep'];
@@ -22,8 +22,8 @@ export const QUOTES = [
   Q('Vísteme despacio, que tengo prisa.', 'Refrán popular', ['focus']),
   Q('La atención es la forma más rara y pura de generosidad.', 'Simone Weil', ['focus', 'meditate']),
   Q('Quien tiene un porqué para vivir puede soportar casi cualquier cómo.', 'Friedrich Nietzsche', ['focus']),
-  Q('Una sola tarea. Cierra lo demás y empieza por el primer paso.', 'Ondas', ['focus']),
-  Q('Cuando notes que te distraes, vuelve a la tarea sin juzgarte.', 'Ondas', ['focus']),
+  Q('Una sola tarea. Cierra lo demás y empieza por el primer paso.', 'Waves', ['focus']),
+  Q('Cuando notes que te distraes, vuelve a la tarea sin juzgarte.', 'Waves', ['focus']),
 
   // Relajación y meditación
   Q('No son las cosas las que nos perturban, sino las opiniones que tenemos de ellas.', 'Epicteto', ['relax', 'meditate']),
@@ -32,17 +32,17 @@ export const QUOTES = [
   Q('Todo fluye, nada permanece.', 'Heráclito', ['relax', 'meditate']),
   Q('Nada en la vida debe ser temido, solamente comprendido.', 'Marie Curie', ['relax', 'focus']),
   Q('Haz cada acto de tu vida como si fuera el último.', 'Marco Aurelio', ['meditate', 'focus']),
-  Q('Inhala en cuatro tiempos. Retén en cuatro. Exhala en seis.', 'Ondas', ['meditate', 'relax', 'sleep']),
-  Q('Suelta los hombros. Afloja la mandíbula. Deja que la respiración se haga sola.', 'Ondas', ['relax', 'meditate', 'sleep']),
-  Q('Observa un pensamiento como una nube: llega, pasa y se va.', 'Ondas', ['meditate', 'relax']),
-  Q('No tienes que hacer nada ahora. Solo estar aquí.', 'Ondas', ['relax', 'meditate']),
+  Q('Inhala en cuatro tiempos. Retén en cuatro. Exhala en seis.', 'Waves', ['meditate', 'relax', 'sleep']),
+  Q('Suelta los hombros. Afloja la mandíbula. Deja que la respiración se haga sola.', 'Waves', ['relax', 'meditate', 'sleep']),
+  Q('Observa un pensamiento como una nube: llega, pasa y se va.', 'Waves', ['meditate', 'relax']),
+  Q('No tienes que hacer nada ahora. Solo estar aquí.', 'Waves', ['relax', 'meditate']),
 
   // Sueño
   Q('El sueño es la cadena de oro que ata la salud y nuestros cuerpos.', 'Thomas Dekker', ['sleep']),
   Q('Mañana será otro día.', 'Refrán popular', ['sleep', 'relax']),
-  Q('Lo que hoy no se pudo hacer, esperará. Ahora toca descansar.', 'Ondas', ['sleep']),
-  Q('Recorre tu cuerpo de los pies a la cabeza y deja que cada parte pese un poco más.', 'Ondas', ['sleep']),
-  Q('Cada exhalación, un poco más lenta que la anterior.', 'Ondas', ['sleep', 'meditate']),
+  Q('Lo que hoy no se pudo hacer, esperará. Ahora toca descansar.', 'Waves', ['sleep']),
+  Q('Recorre tu cuerpo de los pies a la cabeza y deja que cada parte pese un poco más.', 'Waves', ['sleep']),
+  Q('Cada exhalación, un poco más lenta que la anterior.', 'Waves', ['sleep', 'meditate']),
 
   // ---- Ampliación ----
   // Concentración
@@ -67,10 +67,10 @@ export const QUOTES = [
   Q('Mientras se aplaza, la vida pasa.', 'Séneca', ['focus']),
   Q('Todos los grandes pensamientos se conciben caminando.', 'Friedrich Nietzsche', ['focus', 'relax']),
   Q('La práctica hace al maestro.', 'Refrán popular', ['focus']),
-  Q('Elige la tarea más importante y dale los próximos 25 minutos.', 'Ondas', ['focus']),
-  Q('Silencia las notificaciones. Lo demás puede esperar.', 'Ondas', ['focus']),
-  Q('Termina primero; perfecciona después.', 'Ondas', ['focus']),
-  Q('Bebe un poco de agua, estira la espalda y vuelve a empezar.', 'Ondas', ['focus', 'relax']),
+  Q('Elige la tarea más importante y dale los próximos 25 minutos.', 'Waves', ['focus']),
+  Q('Silencia las notificaciones. Lo demás puede esperar.', 'Waves', ['focus']),
+  Q('Termina primero; perfecciona después.', 'Waves', ['focus']),
+  Q('Bebe un poco de agua, estira la espalda y vuelve a empezar.', 'Waves', ['focus', 'relax']),
 
   // Relajación y meditación
   Q('Sufrimos más a menudo en la imaginación que en la realidad.', 'Séneca', ['relax']),
@@ -87,9 +87,9 @@ export const QUOTES = [
   Q('Escribe en tu corazón que cada día es el mejor del año.', 'Ralph Waldo Emerson', ['relax']),
   Q('Sin música, la vida sería un error.', 'Friedrich Nietzsche', ['relax', 'focus']),
   Q('La música expresa lo que no puede decirse y aquello sobre lo que es imposible callar.', 'Victor Hugo', ['relax']),
-  Q('Mira por la ventana un minuto y deja que la vista descanse a lo lejos.', 'Ondas', ['relax']),
-  Q('Exhala más despacio de lo que inhalas: el cuerpo entiende que puede descansar.', 'Ondas', ['relax', 'meditate', 'sleep']),
-  Q('Respira por la nariz, despacio, hacia el vientre.', 'Ondas', ['meditate']),
+  Q('Mira por la ventana un minuto y deja que la vista descanse a lo lejos.', 'Waves', ['relax']),
+  Q('Exhala más despacio de lo que inhalas: el cuerpo entiende que puede descansar.', 'Waves', ['relax', 'meditate', 'sleep']),
+  Q('Respira por la nariz, despacio, hacia el vientre.', 'Waves', ['meditate']),
 
   // Sueño
   Q('Bien haya el que inventó el sueño, capa que cubre todos los humanos pensamientos.', 'Miguel de Cervantes', ['sleep']),
@@ -97,9 +97,9 @@ export const QUOTES = [
   Q('El sueño, que vuelve a tejer la enmarañada madeja de las preocupaciones.', 'William Shakespeare', ['sleep']),
   Q('Toda la vida es sueño, y los sueños, sueños son.', 'Pedro Calderón de la Barca', ['sleep']),
   Q('La noche trae consejo.', 'Refrán popular', ['sleep']),
-  Q('Nota el peso de tu cuerpo sobre la cama. No tienes que sostener nada.', 'Ondas', ['sleep']),
-  Q('Si llega una preocupación, apúntala para mañana y vuelve a la respiración.', 'Ondas', ['sleep']),
-  Q('Relaja la frente, los ojos y la lengua.', 'Ondas', ['sleep', 'meditate']),
+  Q('Nota el peso de tu cuerpo sobre la cama. No tienes que sostener nada.', 'Waves', ['sleep']),
+  Q('Si llega una preocupación, apúntala para mañana y vuelve a la respiración.', 'Waves', ['sleep']),
+  Q('Relaja la frente, los ojos y la lengua.', 'Waves', ['sleep', 'meditate']),
 ];
 
 

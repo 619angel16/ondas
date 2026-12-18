@@ -248,7 +248,7 @@ function renderClock() {
   else phase = 'Tiempo de sesión';
   $('#phase').textContent = phase;
   $('#qClock').textContent = text;
-  document.title = playing ? `${text} · ${activeTrack().name} · Ondas` : 'Ondas · Música para concentrarte';
+  document.title = playing ? `${text} · ${activeTrack().name} · Waves` : 'Waves · Música para concentrarte';
 }
 
 setInterval(() => {
@@ -294,7 +294,7 @@ async function onTimerEnd() {
 
 function notify(text) {
   if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
-    try { new Notification('Ondas', { body: text, icon: '/icons/icon-192.png', silent: true }); } catch (_) {}
+    try { new Notification('Waves', { body: text, icon: '/icons/icon-192.png', silent: true }); } catch (_) {}
   }
 }
 
@@ -502,7 +502,7 @@ function showQuote(dir = 1, reshuffle = false) {
   const body = $('.q-body');
   const apply = () => {
     $('#qText').textContent = q.text;
-    $('#qAuthor').textContent = q.author === 'Ondas' ? '' : `— ${q.author}`;
+    $('#qAuthor').textContent = q.author === 'Waves' ? '' : `— ${q.author}`;
     body.classList.remove('fade');
   };
   if (animate) { body.classList.add('fade'); setTimeout(apply, 450); } else apply();
@@ -580,8 +580,8 @@ async function updateMediaSession() {
   if (!('mediaSession' in navigator)) return;
   const t = activeTrack();
   const meta = t.type === 'file'
-    ? { title: t.name, artist: t.composer, album: `Ondas · ${MODES[t.mode].name}` }
-    : { title: t.name, artist: `Ondas · ${MODES[t.mode].name}`, album: GENRES[t.genre] };
+    ? { title: t.name, artist: t.composer, album: `Waves · ${MODES[t.mode].name}` }
+    : { title: t.name, artist: `Waves · ${MODES[t.mode].name}`, album: GENRES[t.genre] };
   navigator.mediaSession.metadata = new MediaMetadata({ ...meta, artwork: [{ src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
   const token = ++artToken;
   const png = await trackArtPNG(t);

@@ -1,6 +1,6 @@
 import { MUSIC } from './music.js';
 
-// Biblioteca de pistas originales de Ondas.
+// Biblioteca de pistas originales de Waves.
 // Cada pista es una "receta" para el generador: modo, sonido, progresión de acordes,
 // transposición (semitonos), tempo relativo, brillo, densidad de notas y semilla.
 // Las portadas se dibujan por código a partir de esos mismos datos.

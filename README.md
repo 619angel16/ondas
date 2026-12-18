@@ -1,6 +1,10 @@
-# Ondas
+# Waves
 
 Música generativa para **concentrarte, relajarte, meditar y dormir**, hecha para uso personal.
+
+> Antes se llamaba Ondas. Por dentro conserva ese nombre (el Worker `ondas` de Cloudflare, el
+> repositorio, las claves de los ajustes guardados y el paquete `app.ondas` de Android), para no
+> cambiar la dirección, la contraseña ni perder los ajustes y estadísticas.
 
 Todo el sonido se sintetiza en tu navegador con la Web Audio API: no hay archivos de audio,
 cada sesión es distinta y no se acaba nunca.
@@ -97,7 +101,7 @@ Para probar la contraseña en local, crea un archivo `.dev.vars` con `APP_PASSWO
 El repositorio está conectado a Cloudflare (Workers Builds): cada `push` a `main` se
 publica solo con `npx wrangler deploy`. Toda la configuración está en `wrangler.toml`.
 
-## App para Android: Waves
+## App para Android
 
 En `android/` está la app nativa, **Waves**, hecha con **Kotlin y Jetpack Compose**. Comparte
 con la web el catálogo (modos, 135 pistas, 82 frases) y las escenas.

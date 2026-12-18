@@ -1,4 +1,4 @@
-// Motor de audio generativo de Ondas.
+// Motor de audio generativo de Waves.
 // Toda la música se sintetiza en el navegador con la Web Audio API:
 // acordes, melodías y texturas se generan en tiempo real y pasan por una
 // modulación de amplitud (AM) cuya frecuencia depende del modo elegido.
